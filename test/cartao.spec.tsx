@@ -46,8 +46,21 @@ describe('Cartao', () => {
       />,
     );
     const foto = tela.UNSAFE_getByType(FastImage);
-    expect(foto.props.source).toEqual({uri});
+    expect(foto.props.source).toEqual({uri, priority: 'normal'});
     expect(foto.props.resizeMode).toBe(FastImage.resizeMode.cover);
+  });
+
+  it('dá prioridade alta à foto da linha em que o foco vai cair', () => {
+    const tela = render(
+      <Cartao
+        item={{...item, imagem: 'https://exemplo/foto.jpg'}}
+        indice={0}
+        acoes={{abrir: jest.fn(), segurar: jest.fn(), soltar: jest.fn()}}
+        onFocar={jest.fn()}
+        prioritaria
+      />,
+    );
+    expect(tela.UNSAFE_getByType(FastImage).props.source.priority).toBe('high');
   });
 
   it('perde o desenho de foco com o menu aberto', () => {

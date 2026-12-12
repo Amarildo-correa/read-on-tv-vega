@@ -122,6 +122,9 @@ export const trilho = {
 /** Quantas linhas de cartões ficam montadas: a atual, a anterior e as que cabem abaixo. */
 export const linhas = {renderizadas: 4, deslocadas: 1} as const;
 
+/** Fotos baixadas antes, além do que as listas já montam: linhas abaixo e cartões à direita. */
+export const antecipacao = {linhas: 2, cartoes: 3} as const;
+
 /** Quantas abas ficam montadas: as que cabem na tela e os peeks da esquerda. */
 export const abas = {renderizadas: 12, deslocadas: 2} as const;
 

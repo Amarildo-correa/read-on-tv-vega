@@ -24,6 +24,8 @@ interface Props {
   indice: number;
   /** Cartão em que a linha estava da última vez (memória de posição). */
   colunaInicial: (linhaId: string) => number;
+  /** Linha em que o foco vai cair: as fotos dela baixam primeiro. */
+  prioritaria: boolean;
   acoes: AcoesCartao;
   onFocar: (
     item: CartaoVisao,
@@ -38,7 +40,14 @@ interface Props {
  * D-pad e do deslize (`itemScrollDuration` = um passo por 200 ms com a tecla segurada). O
  * cartão em foco fica fixo na borda do trilho (`anchored`) e quem desliza são os outros.
  */
-function TrilhoBase({linha, indice, colunaInicial, acoes, onFocar}: Props) {
+function TrilhoBase({
+  linha,
+  indice,
+  colunaInicial,
+  prioritaria,
+  acoes,
+  onFocar,
+}: Props) {
   const {id, itens} = linha;
   // Relida só quando a view é reciclada para outra linha; depois, quem manda é o Carousel.
   const inicial = useMemo(() => colunaInicial(id), [colunaInicial, id]);
@@ -52,9 +61,15 @@ function TrilhoBase({linha, indice, colunaInicial, acoes, onFocar}: Props) {
 
   const renderItem = useCallback(
     ({item, index}: CarouselRenderInfo<CartaoVisao>) => (
-      <Cartao item={item} indice={index} acoes={acoes} onFocar={aoFocar} />
+      <Cartao
+        item={item}
+        indice={index}
+        acoes={acoes}
+        onFocar={aoFocar}
+        prioritaria={prioritaria}
+      />
     ),
-    [acoes, aoFocar],
+    [acoes, aoFocar, prioritaria],
   );
 
   return (

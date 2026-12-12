@@ -17,6 +17,7 @@ import {Recado} from '../components/Recado';
 import {TelaDestino, focoDoBotao} from '../components/TelaDestino';
 import {Trilho} from '../components/Trilho';
 import {criarAdaptador} from '../app/adaptador';
+import {criarAntecipador} from '../app/antecipacao';
 import {useColuna} from '../app/coluna';
 import {useEscolhaAdiada} from '../app/escolha';
 import {ContextoFoco, useControleFoco} from '../app/foco';
@@ -32,10 +33,18 @@ import {
   NAV,
   NAV_INICIO,
 } from '../domain/catalogo';
+import {fotosAdiante} from '../domain/antecipacao';
 import {montarLinhas, paraCartao} from '../domain/materias';
 import {MemoriaPosicao} from '../domain/memoria';
 import type {AcaoCartao, CartaoVisao, Linha} from '../domain/tipos';
-import {cor, duracao, geo, linhas as listaLinhas} from '../theme/tokens';
+import {
+  antecipacao,
+  cor,
+  duracao,
+  geo,
+  linhas as listaLinhas,
+  trilho,
+} from '../theme/tokens';
 import type {PilhaRaiz} from '../App';
 
 type Props = StackScreenProps<PilhaRaiz, 'Inicio'>;
@@ -45,6 +54,14 @@ const ESTILO_LINHAS = {
   itemPadding: 0,
   selectedItemScaleFactor: 1,
   pressedItemScaleFactor: 1,
+};
+
+/** Onde começa, a partir do foco, o que as listas ainda não montaram. */
+const JANELA_ADIANTE = {
+  primeiraLinha: listaLinhas.renderizadas - listaLinhas.deslocadas,
+  linhas: antecipacao.linhas,
+  primeiroCartao: trilho.renderizados - trilho.deslocados,
+  cartoes: antecipacao.cartoes,
 };
 
 /** Zonas de foco, só para decidir o que ☰ e Voltar fazem. */
@@ -118,6 +135,10 @@ export function Inicio({navigation}: Props) {
     );
     return montarLinhas(cartoes, aba.id);
   }, [carga, aba.id]);
+  // Os cartões já montados guardam o `onFocar`: ele lê as linhas atuais por aqui.
+  const linhasRef = useRef(linhas);
+  linhasRef.current = linhas;
+  const antecipar = useRef(criarAntecipador()).current;
 
   const avisar = useCallback(
     (texto: string) => {
@@ -316,8 +337,17 @@ export function Inicio({navigation}: Props) {
         return;
       }
       memoria.guardar(abaRef.current, linha, linhaId, coluna, item.id);
+      antecipar(
+        fotosAdiante(
+          linhasRef.current,
+          linha,
+          coluna,
+          (id) => memoria.coluna(id),
+          JANELA_ADIANTE,
+        ),
+      );
     },
-    [menuAberto, aplicarPendente, memoria],
+    [menuAberto, aplicarPendente, memoria, antecipar],
   );
 
   const aoFocarDestino = useCallback(() => {
@@ -352,11 +382,12 @@ export function Inicio({navigation}: Props) {
         linha={item}
         indice={index}
         colunaInicial={colunaInicial}
+        prioritaria={index === (memoria.posicao(abaRef.current)?.linha ?? 0)}
         acoes={acoesCartao}
         onFocar={aoFocarCartao}
       />
     ),
-    [colunaInicial, acoesCartao, aoFocarCartao],
+    [colunaInicial, acoesCartao, aoFocarCartao, memoria],
   );
 
   const adaptadorLinhas = useMemo(() => criarAdaptador(linhas), [linhas]);

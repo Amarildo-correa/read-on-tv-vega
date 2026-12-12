@@ -49,6 +49,7 @@ npm run build:release                             # pacotes em build/<arquitetur
 **Listas:** tudo é `Carousel` (`@amazon-devices/vega-carousel`): as linhas são um vertical de `Trilho`s, cada um com o seu horizontal, e as abas são outro horizontal (`components/Abas.tsx`).
 - O `Carousel` só redesenha um item quando a chave dele muda. Estado que muda com o item montado vai por contexto (`ContextoAbas`), não pelo `renderItem`.
 - Quantos itens ficam montados está em `trilho`, `linhas` e `abas`, em `theme/tokens.ts`.
+- As fotos são `FastImage`. Ao focar um cartão, `app/antecipacao.ts` baixa as que vêm logo depois do que está montado; a janela sai de `trilho`, `linhas` e `antecipacao`.
 - Trocar de aba ou de destino desmonta as linhas. `domain/memoria.ts` guarda linha e cartão por aba, e a lista remonta na posição (`initialStartIndex`).
 
 ## Convenções

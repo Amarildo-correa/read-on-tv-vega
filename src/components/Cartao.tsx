@@ -21,6 +21,8 @@ interface Props {
   indice: number;
   acoes: AcoesCartao;
   onFocar: (item: CartaoVisao, indice: number) => void;
+  /** A foto passa na frente das outras. Vale o da montagem: o `Carousel` não redesenha. */
+  prioritaria?: boolean;
 }
 
 /** Id do cartão no controle de foco. */
@@ -38,7 +40,7 @@ export const ContextoMenu = createContext(false);
  * O OK encolhe o cartão (0,96). Com o menu de contexto aberto, ele volta ao tamanho e perde o
  * desenho de foco, mesmo com o OK ainda apertado e o foco ainda aqui.
  */
-function CartaoBase({item, indice, acoes, onFocar}: Props) {
+function CartaoBase({item, indice, acoes, onFocar, prioritaria}: Props) {
   const menuAberto = useContext(ContextoMenu);
   const foco = useFocavel(focoDoCartao(item.id));
   const emFoco = foco.focado && !menuAberto;
@@ -107,7 +109,12 @@ function CartaoBase({item, indice, acoes, onFocar}: Props) {
             {item.imagem !== '' && (
               <FastImage
                 aria-hidden
-                source={{uri: item.imagem}}
+                source={{
+                  uri: item.imagem,
+                  priority: prioritaria
+                    ? FastImage.priority.high
+                    : FastImage.priority.normal,
+                }}
                 style={estilos.imagem}
                 resizeMode={FastImage.resizeMode.cover}
               />
