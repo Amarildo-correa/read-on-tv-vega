@@ -1,0 +1,9 @@
+{
+    "extends": "@react-native/typescript-config",
+    "compilerOptions": {
+        "types": ["jest", "@amazon-devices/react-native-kepler"], // Override "jest", "react-native" from @react-native/typescript-config
+    },
+    // `base/` é o app Lightning/Blits de referência (somente leitura): fora do projeto.
+    "include": ["src", "test", "index.js"],
+    "exclude": ["base", "node_modules", "build"],
+}

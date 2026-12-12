@@ -1,0 +1,79 @@
+/** Tipos de dados do app, num só lugar. */
+
+/** Matéria já lida do RSS. */
+export interface Materia {
+  titulo: string;
+  /** Número do `guid` (id da matéria no site): identidade e chave das listas. */
+  id: string;
+  /** URL da foto, ou '' se não houver. */
+  imagem: string;
+  /** Publicação em ms (epoch); NaN se inválida. */
+  data: number;
+  /** Id do feed de origem. */
+  editoria: string;
+}
+
+/** Texto pronto para desenhar um cartão. */
+export interface CartaoVisao {
+  id: string;
+  titulo: string;
+  /** Rótulo em maiúsculas, ou '' (dentro de uma editoria). */
+  editoria: string;
+  /** Tempo relativo. */
+  apoio: string;
+  imagem: string;
+}
+
+/** Linha (trilho) de cartões. */
+export interface Linha<T = CartaoVisao> {
+  id: string;
+  itens: T[];
+}
+
+export interface Aba {
+  id: string;
+  rotulo: string;
+}
+
+/** Nome do ícone: um dos traçados de components/Icone. */
+export type NomeIcone =
+  | 'inicio'
+  | 'busca'
+  | 'inscricoes'
+  | 'biblioteca'
+  | 'tempo'
+  | 'configuracoes'
+  | 'conta'
+  | 'ler'
+  | 'ocultar'
+  | 'voltar';
+
+export interface BotaoTela {
+  id: string;
+  rotulo: string;
+  icone: NomeIcone;
+  /** Recado mostrado pelo OK no botão. */
+  aviso: string;
+}
+
+/** Tela de um destino da coluna: título e botões em coluna. */
+export interface Tela {
+  titulo: string;
+  botoes: BotaoTela[];
+}
+
+/** Destino da coluna de navegação. Sem `tela`, o conteúdo é o do Início. */
+export interface Destino {
+  id: string;
+  rotulo: string;
+  grupo: 'meio' | 'base';
+  icone: NomeIcone;
+  tela?: Tela;
+}
+
+/** Ação do menu de contexto do cartão. */
+export interface AcaoCartao {
+  id: 'ler' | 'salvar' | 'ocultar';
+  rotulo: string;
+  icone: NomeIcone;
+}

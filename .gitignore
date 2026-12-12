@@ -1,0 +1,16 @@
+
+*.iml
+*.swp
+.DS_Store
+.idea
+.tmp
+.vscode
+CMakeUserPresets.json
+base/
+build
+dist
+node_modules
+npm-debug.log
+# Gerados pelo build e pelo lint
+buildinfo.json
+generated/
