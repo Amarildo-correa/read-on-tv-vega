@@ -110,6 +110,8 @@ export const duracao = {
   cortina: 400,
   pressAperta: 90,
   pressSolta: 120,
+  /** Espera entre soltar o OK e a ação, para o encolher aparecer. */
+  confirmar: 150,
 } as const;
 
 /** Escala com o OK apertado. Cartão: `press`. Botões: `pressBotao`. */

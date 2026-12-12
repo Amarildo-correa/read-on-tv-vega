@@ -2,7 +2,7 @@ import FastImage from '@amazon-devices/react-native-fast-image';
 import React from 'react';
 import {fireEvent, render} from '@testing-library/react-native';
 import {Cartao, ContextoMenu} from '../src/components/Cartao';
-import {cor} from '../src/theme/tokens';
+import {cor, duracao} from '../src/theme/tokens';
 
 const item = {
   id: '1',
@@ -25,12 +25,16 @@ function montar(menuAberto = false) {
 
 describe('Cartao', () => {
   it('liga o OK curto e o segurado às ações', () => {
+    jest.useFakeTimers();
     const {acoes, tela} = montar();
     const botao = tela.getByRole('button');
     fireEvent(botao, 'press');
     fireEvent(botao, 'longPress');
+    expect(acoes.abrir).not.toHaveBeenCalled();
+    jest.advanceTimersByTime(duracao.confirmar);
     expect(acoes.abrir).toHaveBeenCalledWith(item);
     expect(acoes.segurar).toHaveBeenCalledWith(item);
+    jest.useRealTimers();
   });
 
   it('mostra a foto da matéria com o FastImage', () => {

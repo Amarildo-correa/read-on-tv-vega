@@ -1,6 +1,7 @@
 import FastImage from '@amazon-devices/react-native-fast-image';
 import React, {createContext, memo, useContext, useEffect} from 'react';
 import {Animated, Pressable, StyleSheet, Text, View} from 'react-native';
+import {useConfirmacao} from '../app/confirmacao';
 import {useEscalaPress} from '../app/escalaPress';
 import {useFocavel} from '../app/foco';
 import type {CartaoVisao} from '../domain/tipos';
@@ -44,6 +45,7 @@ function CartaoBase({item, indice, acoes, onFocar, prioritaria}: Props) {
   const emFoco = foco.focado && !menuAberto;
   const press = useEscalaPress(escala.press);
   const desencolher = press.soltar;
+  const confirmar = useConfirmacao();
 
   useEffect(() => {
     if (menuAberto) {
@@ -58,7 +60,7 @@ function CartaoBase({item, indice, acoes, onFocar, prioritaria}: Props) {
       aria-label={item.titulo}
       style={estilos.cartao}
       delayLongPress={duracao.segurarOk}
-      onPress={() => acoes.abrir(item)}
+      onPress={() => confirmar(() => acoes.abrir(item))}
       onLongPress={() => acoes.segurar(item)}
       onPressIn={() => {
         // A repetição do OK segurado não pode encolher de novo com o menu aberto.

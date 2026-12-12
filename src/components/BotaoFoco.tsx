@@ -2,6 +2,7 @@ import React from 'react';
 import {Animated, Pressable, StyleSheet, Text, View} from 'react-native';
 import {Icone} from './Icone';
 import {useBotao} from '../app/botao';
+import {useConfirmacao} from '../app/confirmacao';
 import type {NomeIcone} from '../domain/tipos';
 import {cor, escala, fonte, geo, tipo} from '../theme/tokens';
 
@@ -36,7 +37,7 @@ interface Props {
 /**
  * Botão da coluna de navegação, do menu de contexto, das telas de destino e do Voltar:
  * ícone + rótulo + traço de foco. O OK encolhe o botão ao apertar e ele volta ao soltar
- * (a ação roda no `onPress`, ao soltar).
+ * (a ação roda `duracao.confirmar` depois de soltar).
  */
 export function BotaoFoco({
   icone,
@@ -53,6 +54,7 @@ export function BotaoFoco({
   testID,
 }: Props) {
   const botao = useBotao(foco, escala.pressBotao, {onFocus, onBlur});
+  const confirmar = useConfirmacao();
   const emFoco = botao.focado || destacado;
   const corAtual = corDoEstado(emFoco, ativo || claro);
 
@@ -63,7 +65,7 @@ export function BotaoFoco({
       aria-label={rotulo}
       testID={testID}
       hasTVPreferredFocus={hasTVPreferredFocus}
-      onPress={onPress}>
+      onPress={onPress && (() => confirmar(onPress))}>
       <Animated.View
         style={[
           estilos.item,
