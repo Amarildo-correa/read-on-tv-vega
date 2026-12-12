@@ -41,6 +41,8 @@ export class ControleFoco {
   private timer: ReturnType<typeof setTimeout> | null = null;
   /** Id com o foco agora, segundo os eventos; null quando nenhum registrado o tem. */
   private atual: string | null = null;
+  /** Quantas vezes o foco chegou a um focável: a tecla que não muda isto bateu numa borda. */
+  chegadas = 0;
   private timerConferir: ReturnType<typeof setTimeout> | null = null;
 
   constructor(private plataforma: PlataformaFoco = VEGA) {}
@@ -68,6 +70,7 @@ export class ControleFoco {
   /** Um focável recebeu o foco. Se não é o alvo do pedido, o usuário já foi para outro lugar. */
   recebeu(id: string) {
     this.atual = id;
+    this.chegadas++;
     if (this.pedido && this.pedido.alvo !== id) {
       this.cancelar();
     }

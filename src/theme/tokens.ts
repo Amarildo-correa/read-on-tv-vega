@@ -95,6 +95,8 @@ export const duracao = {
   passoAba: 0.18,
   /** Folga, em ms, para saber se o foco saiu da zona ou só foi para o item ao lado. */
   trocaFoco: 60,
+  /** Folga, em ms, entre soltar o direcional e dar o foco por parado (som de borda). */
+  borda: 150,
   recado: 200,
   recadoVisivel: 4500,
   /** OK segurado por este tempo num cartão abre o menu de contexto. */

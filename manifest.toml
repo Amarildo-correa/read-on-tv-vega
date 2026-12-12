@@ -24,6 +24,14 @@ runtime-module = "/com.amazon.kepler.runtime.react_native_kepler_4@IReactNativeK
 launch-type = "singleton"
 categories = ["com.amazon.category.main"]
 
+# Sons de navegação: com estes serviços o Vega toca os do direcional e do OK, e o app pede os
+# de borda, Voltar e menu (src/app/sons.ts).
+[[wants.service]]
+id = "com.amazon.audio.system"
+
+[[wants.service]]
+id = "com.amazon.audio.control"
+
 # Eventos do controle remoto (OK longo, menu, voltar) via useTVEventHandler.
 [[wants.service]]
 id = "com.amazon.inputd.service"

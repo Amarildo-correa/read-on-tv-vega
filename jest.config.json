@@ -4,6 +4,7 @@
   "moduleFileExtensions": ["ts", "tsx", "js", "jsx", "json", "node"],
   "moduleNameMapper": {
     "^@amazon-devices/react-native-kepler$": "<rootDir>/test/__mocks__/react-native-kepler.js",
+    "^@amazon-devices/keplerscript-audio-lib$": "<rootDir>/test/__mocks__/keplerscript-audio-lib.js",
     "^@amazon-devices/react-native-fast-image$": "<rootDir>/test/__mocks__/react-native-fast-image.js",
     "^~/(.*)$": "<rootDir>/src/$1"
   },

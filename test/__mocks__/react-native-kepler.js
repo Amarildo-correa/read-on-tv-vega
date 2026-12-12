@@ -6,4 +6,5 @@ module.exports = {
     React.createElement(View, {...props, ref}),
   ),
   FocusManager: {focus: jest.fn()},
+  useTVEventHandler: jest.fn(),
 };

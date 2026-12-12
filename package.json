@@ -19,6 +19,7 @@
     "release": "npm-run-all lint test build:app"
   },
   "dependencies": {
+    "@amazon-devices/keplerscript-audio-lib": "~2.0.18",
     "@amazon-devices/react-native-fast-image": "~4.0.0",
     "@amazon-devices/react-native-kepler": "~4.0.1",
     "@amazon-devices/react-native-screens": "~3.0.9000000001",
