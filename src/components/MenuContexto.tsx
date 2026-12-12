@@ -1,10 +1,11 @@
-import React, {useEffect, useRef, useState} from 'react';
-import {Animated, Easing, StyleSheet, Text, View} from 'react-native';
+import React, {useEffect, useState} from 'react';
+import {Animated, StyleSheet, Text, View} from 'react-native';
 import {TVFocusGuideView} from '@amazon-devices/react-native-kepler';
 import {BotaoFoco} from './BotaoFoco';
+import {useDeslize} from '../app/deslize';
 import {ACOES_CARTAO} from '../domain/catalogo';
 import type {AcaoCartao} from '../domain/tipos';
-import {cor, duracao, fonte, geo, tipo} from '../theme/tokens';
+import {cor, fonte, geo, tipo} from '../theme/tokens';
 
 /** Id da ação no controle de foco. */
 export const focoDaAcao = (id: AcaoCartao['id']): string => `acao:${id}`;
@@ -12,7 +13,11 @@ export const focoDaAcao = (id: AcaoCartao['id']): string => `acao:${id}`;
 interface Props {
   /** Título da matéria de onde o menu foi aberto. */
   titulo: string;
+  /** false: o menu está de saída. */
+  aberto: boolean;
   onAcao: (acao: AcaoCartao) => void;
+  /** A saída terminou: já pode desmontar. */
+  onFechado: () => void;
 }
 
 /**
@@ -21,35 +26,38 @@ interface Props {
  * de menu de contexto: é um painel de `View` por cima do palco, e o foco fica preso nele com
  * `TVFocusGuideView` (`trapFocus*`). Só é montado aberto; o foco inicial é a 1ª ação (Ler),
  * e quem o leva até lá é o Início, quando o OK longo é solto. Até lá, com o OK ainda apertado,
- * o Ler já aparece com o desenho de foco.
+ * o Ler já aparece com o desenho de foco. Fechar desliza de volta (`useDeslize`), já sem prender o
+ * foco; o véu aparece e some junto.
  */
-export function MenuContexto({titulo, onAcao}: Props) {
-  const entrada = useRef(new Animated.Value(geo.menuContexto.w)).current;
+export function MenuContexto({titulo, aberto, onAcao, onFechado}: Props) {
+  const entrada = useDeslize(aberto, onFechado);
   // Vira true no primeiro foco de verdade; daí em diante o desenho segue só o foco.
   const [focoChegou, setFocoChegou] = useState(false);
 
   useEffect(() => {
-    Animated.timing(entrada, {
-      toValue: 0,
-      duration: duracao.coluna,
-      easing: Easing.out(Easing.quad),
-      useNativeDriver: true,
-    }).start();
-  }, [entrada]);
+    // Reaberto durante a saída: o Ler volta a ser desenhado até o foco chegar.
+    if (aberto) {
+      setFocoChegou(false);
+    }
+  }, [aberto]);
+
+  const translateX = entrada.interpolate({
+    inputRange: [0, 1],
+    outputRange: [geo.menuContexto.w, 0],
+  });
 
   return (
     <View style={estilos.tela} pointerEvents="box-none">
-      <View style={estilos.veu} />
-      <Animated.View
-        style={[estilos.painel, {transform: [{translateX: entrada}]}]}>
+      <Animated.View style={[estilos.veu, {opacity: entrada}]} />
+      <Animated.View style={[estilos.painel, {transform: [{translateX}]}]}>
         <Text style={estilos.titulo} numberOfLines={4}>
           {titulo}
         </Text>
         <TVFocusGuideView
-          trapFocusUp
-          trapFocusDown
-          trapFocusLeft
-          trapFocusRight
+          trapFocusUp={aberto}
+          trapFocusDown={aberto}
+          trapFocusLeft={aberto}
+          trapFocusRight={aberto}
           style={estilos.acoes}>
           {ACOES_CARTAO.map((a, i) => (
             <BotaoFoco

@@ -84,11 +84,15 @@ export function Inicio({navigation}: Props) {
   } = useEscolhaAdiada(ABA_INICIAL, duracao.assentar);
   const {
     item: itemMenu,
+    desenhado: menuDesenhado,
     abrir: abrirMenu,
     fechar: limparMenu,
+    saiu: menuSaiu,
     estaAberto: menuAberto,
   } = useMenuContexto();
   const [recado, setRecado] = useState('');
+  /** Muda para remontar as linhas do começo (OK numa aba). */
+  const [volta, setVolta] = useState(0);
   const sumirRecado = useTemporizador();
 
   const foco = useControleFoco();
@@ -185,7 +189,7 @@ export function Inicio({navigation}: Props) {
         foco.pedir(alvoConteudo());
       }
     }
-  }, [alvoConteudo, carga.fase, destino, foco, menuAberto]);
+  }, [alvoConteudo, carga.fase, destino, foco, menuAberto, volta]);
 
   /** → na coluna leva ao cartão lembrado; sem isto, o foco cartesiano cairia nas abas. */
   const apontarPalco = useCallback(() => {
@@ -200,13 +204,37 @@ export function Inicio({navigation}: Props) {
     [foco, navVista],
   );
 
-  const irParaPalco = useCallback(() => {
-    zona.current = 'conteudo';
-    // Com troca pendente, quem pede o foco é o efeito do conteúdo novo.
-    if (!aplicarPendente()) {
-      foco.pedir(alvoConteudo());
-    }
-  }, [aplicarPendente, foco, alvoConteudo]);
+  /**
+   * Leva o foco ao conteúdo. `doComeco`: as linhas montadas estão adiante e têm de remontar
+   * antes; o foco é pedido depois, pelo efeito do conteúdo novo.
+   */
+  const entrarNoConteudo = useCallback(
+    (doComeco: boolean) => {
+      zona.current = 'conteudo';
+      // Com troca pendente, quem pede o foco também é o efeito.
+      if (aplicarPendente()) {
+        return;
+      }
+      if (doComeco) {
+        setVolta((v) => v + 1);
+      } else {
+        foco.pedir(alvoConteudo());
+      }
+    },
+    [aplicarPendente, foco, alvoConteudo],
+  );
+
+  const irParaPalco = useCallback(
+    () => entrarNoConteudo(false),
+    [entrarNoConteudo],
+  );
+
+  /** OK numa aba: o foco vai para o 1º cartão dela, mesmo que ela estivesse mais adiante. */
+  const entrarNaAba = useCallback(
+    (indice: number) =>
+      entrarNoConteudo(memoria.esquecer(ABAS[indice].id)),
+    [memoria, entrarNoConteudo],
+  );
 
   /** Fecha o menu de contexto; `devolver` leva o foco ao cartão de onde ele abriu. */
   const fecharMenu = useCallback(
@@ -222,7 +250,11 @@ export function Inicio({navigation}: Props) {
   const aoAcao = useCallback(
     (acao: AcaoCartao) => {
       const item = itemMenu;
-      const abre = acao.id === 'ler' && item !== null;
+      // OK num botão do menu que já está de saída.
+      if (item === null) {
+        return;
+      }
+      const abre = acao.id === 'ler';
       fecharMenu(!abre);
       if (abre) {
         abrirMateria(item);
@@ -233,6 +265,9 @@ export function Inicio({navigation}: Props) {
     [itemMenu, fecharMenu, abrirMateria, avisar],
   );
 
+  /** OK longo ainda apertado: o foco não pode sair do cartão. */
+  const okPreso = useRef(false);
+
   // Estável: os cartões já montados guardam este objeto.
   const acoesCartao = useMemo<AcoesCartao>(
     () => ({
@@ -242,10 +277,14 @@ export function Inicio({navigation}: Props) {
           abrirMateria(item);
         }
       },
-      segurar: abrirMenu,
+      segurar: (item) => {
+        okPreso.current = true;
+        abrirMenu(item);
+      },
       // Só na soltura o foco pode sair do cartão: se sair com o OK apertado, o `Carousel`
       // não vê a soltura e para de responder ao direcional.
       soltar: () => {
+        okPreso.current = false;
         if (menuAberto()) {
           foco.pedir(focoDaAcao(ACOES_CARTAO[0].id));
         }
@@ -254,9 +293,14 @@ export function Inicio({navigation}: Props) {
     [menuAberto, abrirMenu, navigation, abrirMateria, foco],
   );
 
-  // --- Teclas: ☰ e Voltar ---
+  // --- Teclas: ☰, ← e Voltar ---
   const alternarColuna = useCallback(() => {
+    // Com o menu de contexto aberto, ☰ o troca pela coluna.
     if (menuAberto()) {
+      if (!okPreso.current) {
+        fecharMenu(false);
+        irParaColuna();
+      }
       return;
     }
     if (zona.current === 'nav') {
@@ -264,7 +308,7 @@ export function Inicio({navigation}: Props) {
     } else {
       irParaColuna();
     }
-  }, [menuAberto, irParaColuna, irParaPalco]);
+  }, [menuAberto, fecharMenu, irParaColuna, irParaPalco]);
 
   /** Leva o foco ao lugar dele: o menu, se aberto, ou a zona atual. */
   const recuperarFoco = useCallback(() => {
@@ -287,6 +331,12 @@ export function Inicio({navigation}: Props) {
   useTeclasRemoto({
     telaAtiva: () => navigation.isFocused(),
     aoMenu: alternarColuna,
+    // O painel entra pela direita: ← o dispensa, como o ☰ e o Voltar.
+    aoEsquerda: () => {
+      if (menuAberto()) {
+        fecharMenu();
+      }
+    },
     aoNavegar: () => {
       if (carga.fase !== 'carregando') {
         foco.conferir(recuperarFoco);
@@ -415,7 +465,7 @@ export function Inicio({navigation}: Props) {
                   {carga.fase === 'pronta' && (
                     <ContextoMenu.Provider value={itemMenu !== null}>
                       <Carousel<Linha>
-                        key={aba.id}
+                        key={`${aba.id}:${volta}`}
                         uniqueId={`linhas-${aba.id}`}
                         dataAdapter={adaptadorLinhas}
                         renderItem={renderLinha}
@@ -444,6 +494,7 @@ export function Inicio({navigation}: Props) {
                     selecionada={abaVista}
                     onSelecionar={escolherAba}
                     onFocar={aoFocarAba}
+                    onEntrar={entrarNaAba}
                     coluna={colunaAberta}
                   />
                 </Animated.View>
@@ -458,10 +509,18 @@ export function Inicio({navigation}: Props) {
           ativo={navVista}
           aberta={colunaAberta}
           onFocarItem={aoFocarColuna}
+          onEntrar={irParaPalco}
           onSairItem={aoSairColuna}
         />
 
-        {itemMenu && <MenuContexto titulo={itemMenu.titulo} onAcao={aoAcao} />}
+        {menuDesenhado && (
+          <MenuContexto
+            titulo={menuDesenhado.titulo}
+            aberto={itemMenu !== null}
+            onAcao={aoAcao}
+            onFechado={menuSaiu}
+          />
+        )}
         <Recado texto={recado} />
       </View>
     </ContextoFoco.Provider>

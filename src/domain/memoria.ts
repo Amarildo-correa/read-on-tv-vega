@@ -32,4 +32,19 @@ export class MemoriaPosicao {
   coluna(linhaId: string): number {
     return this.colunas[linhaId] ?? 0;
   }
+
+  /** Volta a aba ao começo. false: não havia posição guardada, ela já está nele. */
+  esquecer(aba: string): boolean {
+    if (!this.porAba[aba]) {
+      return false;
+    }
+    delete this.porAba[aba];
+    // Ids das linhas: `<aba>-<n>` (`montarLinhas`).
+    for (const linhaId of Object.keys(this.colunas)) {
+      if (linhaId.startsWith(`${aba}-`)) {
+        delete this.colunas[linhaId];
+      }
+    }
+    return true;
+  }
 }

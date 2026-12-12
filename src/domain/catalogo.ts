@@ -68,7 +68,7 @@ export const ABA_INICIAL = ABAS.findIndex(a => a.id === ABA_TODAS);
 /** Matérias por linha (trilho). */
 export const POR_LINHA = 10;
 
-export const AVISO_EM_DESENVOLVIMENTO = 'Área em desenvolvimento';
+export const AVISO_EM_DESENVOLVIMENTO = 'Ação em desenvolvimento';
 
 const botao = (
   id: string,

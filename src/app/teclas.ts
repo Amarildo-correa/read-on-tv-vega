@@ -1,6 +1,6 @@
 /**
  * Teclas do controle que o foco e o `Pressable` não resolvem, pela API de eventos do Vega
- * (`useTVEventHandler`, que exige `com.amazon.inputd.service` no manifest): o ☰ e a
+ * (`useTVEventHandler`, que exige `com.amazon.inputd.service` no manifest): o ☰, o ← e a
  * conferência do foco. O OK segurado é o `onLongPress` do cartão.
  */
 import {useCallback, useRef} from 'react';
@@ -27,6 +27,8 @@ interface Opcoes {
   /** false quando a tela não está em foco (o Início segue montado atrás da Matéria). */
   telaAtiva: () => boolean;
   aoMenu?: () => void;
+  /** ← solto; o foco preso (menu de contexto) não sai do lugar, mas o evento chega. */
+  aoEsquerda?: () => void;
   /** Direcional ou OK solto: hora de conferir se o foco ainda está em algum lugar. */
   aoNavegar: () => void;
 }
@@ -39,9 +41,12 @@ export function useTeclasRemoto(opcoes: Opcoes) {
   atuais.current = opcoes;
 
   const aoEvento = useCallback((evt: Evento) => {
-    const {telaAtiva, aoMenu, aoNavegar} = atuais.current;
+    const {telaAtiva, aoMenu, aoEsquerda, aoNavegar} = atuais.current;
     if (evt.eventKeyAction !== SOLTA || !telaAtiva()) {
       return;
+    }
+    if (evt.eventType === 'left') {
+      aoEsquerda?.();
     }
     if (NAVEGACAO.indexOf(evt.eventType) !== -1) {
       aoNavegar();

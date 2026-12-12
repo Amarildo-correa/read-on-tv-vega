@@ -1,5 +1,6 @@
-import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import {Animated, Easing} from 'react-native';
+import {useCallback, useMemo, useState} from 'react';
+import {Animated} from 'react-native';
+import {useDeslize} from './deslize';
 import {useTemporizador} from './temporizador';
 import {duracao, geo} from '../theme/tokens';
 
@@ -9,18 +10,17 @@ import {duracao, geo} from '../theme/tokens';
  */
 export function useColuna(estaNaColuna: () => boolean) {
   const [aberta, setAberta] = useState(false);
-  const empurra = useRef(new Animated.Value(0)).current;
+  const deslize = useDeslize(aberta);
+  const empurra = useMemo(
+    () =>
+      deslize.interpolate({
+        inputRange: [0, 1],
+        outputRange: [0, geo.railAberta - geo.rail],
+      }),
+    [deslize],
+  );
   const recua = useMemo(() => Animated.multiply(empurra, -1), [empurra]);
   const fechamento = useTemporizador();
-
-  useEffect(() => {
-    Animated.timing(empurra, {
-      toValue: aberta ? geo.railAberta - geo.rail : 0,
-      duration: duracao.coluna,
-      easing: Easing.out(Easing.quad),
-      useNativeDriver: true,
-    }).start();
-  }, [aberta, empurra]);
 
   const abrir = useCallback(() => {
     fechamento.cancelar();

@@ -16,6 +16,8 @@ interface Props {
   aberta: boolean;
   /** Focar um item já troca o destino. */
   onFocarItem: (indice: number) => void;
+  /** OK num item: o foco vai para o conteúdo do destino. */
+  onEntrar: () => void;
   onSairItem: () => void;
 }
 
@@ -39,7 +41,7 @@ const POSICOES = (() => {
  * O Vega não tem componente de coluna com foco por D-pad (o Drawer é feito para gestos),
  * então ela é uma `View` com botões focáveis: o foco cartesiano a alcança sozinho.
  */
-function ColunaBase({guiaRef, ativo, aberta, onFocarItem, onSairItem}: Props) {
+function ColunaBase({guiaRef, ativo, aberta, onFocarItem, onEntrar, onSairItem}: Props) {
   return (
     <TVFocusGuideView
       ref={guiaRef}
@@ -69,6 +71,7 @@ function ColunaBase({guiaRef, ativo, aberta, onFocarItem, onSairItem}: Props) {
             ativo={i === ativo}
             claro={aberta}
             comRotulo={aberta}
+            onPress={onEntrar}
             onFocus={() => onFocarItem(i)}
             onBlur={onSairItem}
             testID={`nav-${n.id}`}

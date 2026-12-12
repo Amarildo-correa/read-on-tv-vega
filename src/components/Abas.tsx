@@ -7,15 +7,23 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import {Pressable, StyleSheet, Text, View} from 'react-native';
+import {Animated, Pressable, StyleSheet, Text, View} from 'react-native';
 import {Carousel, type CarouselRenderInfo} from '@amazon-devices/vega-carousel';
 import {ABAS} from '../domain/catalogo';
 import type {Aba} from '../domain/tipos';
 import {criarAdaptador} from '../app/adaptador';
-import {useFocavel} from '../app/foco';
+import {useBotao} from '../app/botao';
 import {useTemporizador} from '../app/temporizador';
-import {corDoEstado} from './BotaoFoco';
-import {abas, cor, duracao, fonte, geo, tipo} from '../theme/tokens';
+import {corDoEstado, corDoTraco} from './BotaoFoco';
+import {
+  abas,
+  cor,
+  duracao,
+  escala,
+  fonte,
+  geo,
+  tipo,
+} from '../theme/tokens';
 
 /** x do texto da aba selecionada: o mesmo do título do cartão em foco. */
 const X_TEXTO = geo.focoX + geo.bordaFoco + geo.respiro;
@@ -37,6 +45,8 @@ interface Props {
   selecionada: number;
   onSelecionar: (indice: number) => void;
   onFocar: () => void;
+  /** OK numa aba: o foco vai para o 1º cartão da editoria. */
+  onEntrar: (indice: number) => void;
   /** Coluna aberta: os peeks da esquerda somem. */
   coluna: boolean;
 }
@@ -52,6 +62,7 @@ interface EstadoAbas {
   coluna: boolean;
   aoReceber: (indice: number) => void;
   aoSair: () => void;
+  aoEntrar: (indice: number) => void;
 }
 
 const ContextoAbas = createContext<EstadoAbas>({
@@ -60,50 +71,40 @@ const ContextoAbas = createContext<EstadoAbas>({
   coluna: false,
   aoReceber: () => {},
   aoSair: () => {},
+  aoEntrar: () => {},
 });
 
 function AbaItem({aba, indice}: {aba: Aba; indice: number}) {
-  const {selecionada, zona, coluna, aoReceber, aoSair} =
+  const {selecionada, zona, coluna, aoReceber, aoSair, aoEntrar} =
     useContext(ContextoAbas);
-  const foco = useFocavel(focoDaAba(indice));
+  const botao = useBotao(focoDaAba(indice), escala.pressBotao, {
+    onFocus: () => aoReceber(indice),
+    onBlur: aoSair,
+  });
   const ativa = indice === selecionada;
-  const focada = foco.focado;
+  const focada = botao.focado;
   return (
     <Pressable
-      ref={foco.ref}
+      {...botao.props}
       role="button"
       aria-label={aba.rotulo}
       aria-selected={ativa}
-      style={[
-        estilos.aba,
-        coluna && indice <= selecionada && estilos.escondida,
-      ]}
-      onFocus={() => {
-        foco.aoReceber();
-        aoReceber(indice);
-      }}
-      onBlur={() => {
-        foco.aoPerder();
-        aoSair();
-      }}>
-      <Text
-        style={[estilos.rotulo, {color: corDoEstado(focada, ativa || zona)}]}
-        numberOfLines={1}>
-        {aba.rotulo}
-      </Text>
-      {/* Traço sob o texto: amarelo = foco do controle; claro = editoria ativada. */}
-      <View
-        style={[
-          estilos.traco,
-          {
-            backgroundColor: focada
-              ? cor.foco
-              : ativa
-              ? cor.tinta
-              : 'transparent',
-          },
-        ]}
-      />
+      style={coluna && indice <= selecionada && estilos.escondida}
+      onPress={() => aoEntrar(indice)}>
+      <Animated.View style={[estilos.aba, botao.estilo]}>
+        <Text
+          style={[estilos.rotulo, {color: corDoEstado(focada, ativa || zona)}]}
+          numberOfLines={1}>
+          {aba.rotulo}
+        </Text>
+        {/* Traço sob o texto: amarelo = foco do controle; claro = editoria ativada. */}
+        <View
+          style={[
+            estilos.traco,
+            {backgroundColor: corDoTraco(focada, ativa)},
+          ]}
+        />
+      </Animated.View>
     </Pressable>
   );
 }
@@ -119,7 +120,7 @@ const renderAba = ({item, index}: CarouselRenderInfo<Aba>) => (
  * com a coluna aberta) e as seguintes são cortadas pela borda direita. Nas abas o foco é a
  * seleção.
  */
-function AbasBase({selecionada, onSelecionar, onFocar, coluna}: Props) {
+function AbasBase({selecionada, onSelecionar, onFocar, onEntrar, coluna}: Props) {
   const [zona, setZona] = useState(false);
   const apagarZona = useTemporizador();
   /** Só na montagem: depois, quem move a seleção é o próprio Carousel. */
@@ -142,8 +143,15 @@ function AbasBase({selecionada, onSelecionar, onFocar, coluna}: Props) {
   );
 
   const estado = useMemo(
-    () => ({selecionada, zona, coluna, aoReceber, aoSair}),
-    [selecionada, zona, coluna, aoReceber, aoSair],
+    () => ({
+      selecionada,
+      zona,
+      coluna,
+      aoReceber,
+      aoSair,
+      aoEntrar: onEntrar,
+    }),
+    [selecionada, zona, coluna, aoReceber, aoSair, onEntrar],
   );
 
   return (

@@ -3,6 +3,7 @@ import {juntarFeeds, montarLinhas, materiasPorAba, paraCartao} from '../src/doma
 import {ABAS, ABA_INICIAL} from '../src/domain/catalogo';
 import {idDoGuid, lerXml, limparTitulo} from '../src/services/rss';
 import type {Materia} from '../src/domain/tipos';
+import {MemoriaPosicao} from '../src/domain/memoria';
 
 const AGORA = Date.parse('2026-12-10T12:00:00Z');
 const minutosAtras = (n: number) => AGORA - n * 60000;
@@ -97,5 +98,18 @@ describe('rss', () => {
   it('id do guid e limpeza do título', () => {
     expect(idDoGuid('abc')).toBe('');
     expect(limparTitulo('a [b]  c')).toBe('a (b) c');
+  });
+});
+
+describe('MemoriaPosicao', () => {
+  it('volta uma aba ao começo sem mexer nas outras', () => {
+    const memoria = new MemoriaPosicao();
+    memoria.guardar('saude', 2, 'saude-2', 3, 'a');
+    memoria.guardar('geral', 1, 'geral-1', 4, 'b');
+    expect(memoria.esquecer('saude')).toBe(true);
+    expect(memoria.posicao('saude')).toBeUndefined();
+    expect(memoria.coluna('saude-2')).toBe(0);
+    expect(memoria.coluna('geral-1')).toBe(4);
+    expect(memoria.esquecer('saude')).toBe(false);
   });
 });

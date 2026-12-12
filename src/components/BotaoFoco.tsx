@@ -1,14 +1,17 @@
 import React from 'react';
 import {Animated, Pressable, StyleSheet, Text, View} from 'react-native';
 import {Icone} from './Icone';
-import {useEscalaPress} from '../app/escalaPress';
-import {useFocavel} from '../app/foco';
+import {useBotao} from '../app/botao';
 import type {NomeIcone} from '../domain/tipos';
 import {cor, escala, fonte, geo, tipo} from '../theme/tokens';
 
 /** Regra única de cor por estado: foco `foco`; ativo `tinta`; repouso `repouso`. */
 export const corDoEstado = (focado: boolean, ativo: boolean): string =>
   focado ? cor.foco : ativo ? cor.tinta : cor.repouso;
+
+/** Cor do traço sob o botão: `foco` em foco; `tinta` no ativo; sem traço no repouso. */
+export const corDoTraco = (focado: boolean, ativo: boolean): string =>
+  focado ? cor.foco : ativo ? cor.tinta : 'transparent';
 
 interface Props {
   icone: NomeIcone;
@@ -49,34 +52,23 @@ export function BotaoFoco({
   onBlur,
   testID,
 }: Props) {
-  const focavel = useFocavel(foco);
-  const press = useEscalaPress(escala.pressBotao);
-  const emFoco = focavel.focado || destacado;
+  const botao = useBotao(foco, escala.pressBotao, {onFocus, onBlur});
+  const emFoco = botao.focado || destacado;
   const corAtual = corDoEstado(emFoco, ativo || claro);
 
   return (
     <Pressable
-      ref={focavel.ref}
+      {...botao.props}
       role="button"
       aria-label={rotulo}
       testID={testID}
       hasTVPreferredFocus={hasTVPreferredFocus}
-      onPress={onPress}
-      onPressIn={press.apertar}
-      onPressOut={press.soltar}
-      onFocus={() => {
-        focavel.aoReceber();
-        onFocus?.();
-      }}
-      onBlur={() => {
-        focavel.aoPerder();
-        onBlur?.();
-      }}>
+      onPress={onPress}>
       <Animated.View
         style={[
           estilos.item,
           comRotulo ? estilos.comRotulo : estilos.soIcone,
-          press.estilo,
+          botao.estilo,
         ]}>
         <Icone
           nome={icone}
@@ -92,13 +84,7 @@ export function BotaoFoco({
         <View
           style={[
             estilos.traco,
-            {
-              backgroundColor: emFoco
-                ? cor.foco
-                : ativo
-                ? cor.tinta
-                : 'transparent',
-            },
+            {backgroundColor: corDoTraco(emFoco, ativo)},
           ]}
         />
       </Animated.View>
