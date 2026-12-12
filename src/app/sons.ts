@@ -28,6 +28,13 @@ export function tocar(som: Som) {
     return;
   }
   ultimo[som] = agora;
-  // Sem som a navegação segue igual: a falha não tem o que tratar.
-  AudioManager.playSystemSoundAsync(SONS[som]).catch(() => {});
+  // Consultado a cada som: a preferência pode mudar com o app aberto. Se a consulta falhar, o
+  // pedido segue, e quem recusa é o serviço de áudio.
+  AudioManager.areSystemSoundsEnabledAsync()
+    .catch(() => true)
+    .then((ligados) =>
+      ligados ? AudioManager.playSystemSoundAsync(SONS[som]) : undefined,
+    )
+    // Sem som a navegação segue igual: a falha não tem o que tratar.
+    .catch(() => {});
 }

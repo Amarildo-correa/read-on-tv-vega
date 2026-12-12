@@ -38,33 +38,44 @@ beforeEach(() => {
 afterEach(() => jest.useRealTimers());
 
 describe('som de borda', () => {
-  it('toca uma vez quando o foco não sai do lugar, mesmo com o evento em dobro', () => {
+  it('toca uma vez quando o foco não sai do lugar, mesmo com o evento em dobro', async () => {
     const {tecla} = montar();
     for (const acao of [APERTA, APERTA, SOLTA, SOLTA]) {
       tecla('up', acao);
     }
-    jest.advanceTimersByTime(duracao.borda);
+    await jest.advanceTimersByTimeAsync(duracao.borda);
     expect(tocados.mock.calls).toEqual([[ERRO]]);
   });
 
-  it('não toca se o foco chega a outro item, antes ou depois da soltura', () => {
+  it('não toca se o foco chega a outro item, antes ou depois da soltura', async () => {
     const {foco, tecla} = montar();
     tecla('down', APERTA);
     foco.recebeu('b');
     tecla('down', SOLTA);
-    jest.advanceTimersByTime(duracao.borda);
+    await jest.advanceTimersByTimeAsync(duracao.borda);
     tecla('down', APERTA);
     tecla('down', SOLTA);
     foco.recebeu('c');
-    jest.advanceTimersByTime(duracao.borda);
+    await jest.advanceTimersByTimeAsync(duracao.borda);
     expect(tocados).not.toHaveBeenCalled();
   });
 
-  it('não toca na direção que tem outra ação', () => {
+  it('não toca com os sons do sistema desligados', async () => {
+    (
+      AudioManager.areSystemSoundsEnabledAsync as jest.Mock
+    ).mockResolvedValueOnce(false);
+    const {tecla} = montar();
+    tecla('up', APERTA);
+    tecla('up', SOLTA);
+    await jest.advanceTimersByTimeAsync(duracao.borda);
+    expect(tocados).not.toHaveBeenCalled();
+  });
+
+  it('não toca na direção que tem outra ação', async () => {
     const {tecla} = montar((direcao) => direcao === 'left');
     tecla('left', APERTA);
     tecla('left', SOLTA);
-    jest.advanceTimersByTime(duracao.borda);
+    await jest.advanceTimersByTimeAsync(duracao.borda);
     expect(tocados).not.toHaveBeenCalled();
   });
 });
