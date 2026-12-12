@@ -1,16 +1,10 @@
-import React, {useCallback, useRef, useState} from 'react';
-import {
-  Animated,
-  Easing,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import React from 'react';
+import {Animated, Pressable, StyleSheet, Text, View} from 'react-native';
 import {Icone} from './Icone';
+import {useEscalaPress} from '../app/escalaPress';
 import {useFocavel} from '../app/foco';
 import type {NomeIcone} from '../domain/tipos';
-import {cor, duracao, escala, fonte, geo, tipo} from '../theme/tokens';
+import {cor, escala, fonte, geo, tipo} from '../theme/tokens';
 
 /** Regra única de cor por estado: foco `foco`; ativo `tinta`; repouso `repouso`. */
 export const corDoEstado = (focado: boolean, ativo: boolean): string =>
@@ -25,6 +19,8 @@ interface Props {
   claro?: boolean;
   /** Mostra o rótulo (a coluna aberta, o menu de contexto, os botões de tela). */
   comRotulo?: boolean;
+  /** Desenha o estado de foco antes de o foco chegar (a ação inicial do menu de contexto). */
+  destacado?: boolean;
   hasTVPreferredFocus?: boolean;
   /** Id no controle de foco da tela, para receber o foco por código. */
   foco: string;
@@ -45,6 +41,7 @@ export function BotaoFoco({
   ativo = false,
   claro = false,
   comRotulo = true,
+  destacado = false,
   hasTVPreferredFocus,
   foco,
   onPress,
@@ -52,22 +49,10 @@ export function BotaoFoco({
   onBlur,
   testID,
 }: Props) {
-  const [focado, setFocado] = useState(false);
   const focavel = useFocavel(foco);
-  const escalaAnim = useRef(new Animated.Value(1)).current;
-
-  const animar = useCallback(
-    (para: number, ms: number) =>
-      Animated.timing(escalaAnim, {
-        toValue: para,
-        duration: ms,
-        easing: Easing.out(Easing.quad),
-        useNativeDriver: true,
-      }).start(),
-    [escalaAnim],
-  );
-
-  const corAtual = corDoEstado(focado, ativo || claro);
+  const press = useEscalaPress(escala.pressBotao);
+  const emFoco = focavel.focado || destacado;
+  const corAtual = corDoEstado(emFoco, ativo || claro);
 
   return (
     <Pressable
@@ -77,15 +62,13 @@ export function BotaoFoco({
       testID={testID}
       hasTVPreferredFocus={hasTVPreferredFocus}
       onPress={onPress}
-      onPressIn={() => animar(escala.pressBotao, duracao.pressAperta)}
-      onPressOut={() => animar(1, duracao.pressSolta)}
+      onPressIn={press.apertar}
+      onPressOut={press.soltar}
       onFocus={() => {
-        setFocado(true);
         focavel.aoReceber();
         onFocus?.();
       }}
       onBlur={() => {
-        setFocado(false);
         focavel.aoPerder();
         onBlur?.();
       }}>
@@ -93,13 +76,13 @@ export function BotaoFoco({
         style={[
           estilos.item,
           comRotulo ? estilos.comRotulo : estilos.soIcone,
-          {transform: [{scale: escalaAnim}]},
+          press.estilo,
         ]}>
         <Icone
           nome={icone}
           tamanho={geo.navItem.icone}
           cor={corAtual}
-          solido={ativo || focado}
+          solido={ativo || emFoco}
         />
         {comRotulo ? (
           <Text style={[estilos.rotulo, {color: corAtual}]} numberOfLines={1}>
@@ -110,7 +93,7 @@ export function BotaoFoco({
           style={[
             estilos.traco,
             {
-              backgroundColor: focado
+              backgroundColor: emFoco
                 ? cor.foco
                 : ativo
                 ? cor.tinta

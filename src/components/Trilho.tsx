@@ -2,19 +2,20 @@ import React, {memo, useCallback, useMemo} from 'react';
 import {StyleSheet} from 'react-native';
 import {TVFocusGuideView} from '@amazon-devices/react-native-kepler';
 import {Carousel, type CarouselRenderInfo} from '@amazon-devices/vega-carousel';
-import {Cartao} from './Cartao';
+import {Cartao, type AcoesCartao} from './Cartao';
+import {criarAdaptador} from '../app/adaptador';
 import type {CartaoVisao, Linha} from '../domain/tipos';
-import {duracao, escala, geo, trilho} from '../theme/tokens';
+import {duracao, geo, trilho} from '../theme/tokens';
 
 const ESTILO_CARTOES = {
   itemPadding: geo.vao,
   selectedItemScaleFactor: 1,
-  pressedItemScaleFactor: escala.press,
+  // O encolher do OK é do Cartao: o do Carousel não se desfaz com o OK ainda apertado.
+  pressedItemScaleFactor: 1,
 };
 
 const ANIMACAO_CARTOES = {
   itemScrollDuration: duracao.passoCartao,
-  itemPressedDuration: duracao.pressAperta / 1000,
 };
 
 interface Props {
@@ -23,7 +24,7 @@ interface Props {
   indice: number;
   /** Cartão em que a linha estava da última vez (memória de posição). */
   colunaInicial: (linhaId: string) => number;
-  onAbrir: (item: CartaoVisao) => void;
+  acoes: AcoesCartao;
   onFocar: (
     item: CartaoVisao,
     linha: number,
@@ -34,11 +35,10 @@ interface Props {
 
 /**
  * Trilho horizontal de cartões: o `Carousel` do Vega cuida da virtualização, do foco por
- * D-pad, do deslize (`itemScrollDuration` = um passo por 200 ms com a tecla segurada) e do
- * encolher do OK (`pressedItemScaleFactor` 0,96). O cartão em foco fica fixo na borda do
- * trilho (`anchored`) e quem desliza são os outros.
+ * D-pad e do deslize (`itemScrollDuration` = um passo por 200 ms com a tecla segurada). O
+ * cartão em foco fica fixo na borda do trilho (`anchored`) e quem desliza são os outros.
  */
-function TrilhoBase({linha, indice, colunaInicial, onAbrir, onFocar}: Props) {
+function TrilhoBase({linha, indice, colunaInicial, acoes, onFocar}: Props) {
   const {id, itens} = linha;
   // Relida só quando a view é reciclada para outra linha; depois, quem manda é o Carousel.
   const inicial = useMemo(() => colunaInicial(id), [colunaInicial, id]);
@@ -48,22 +48,13 @@ function TrilhoBase({linha, indice, colunaInicial, onAbrir, onFocar}: Props) {
     [onFocar, indice, id],
   );
 
-  const dataAdapter = useMemo(
-    () => ({
-      getItem: (i: number) =>
-        i >= 0 && i < itens.length ? itens[i] : undefined,
-      getItemCount: () => itens.length,
-      getItemKey: (info: CarouselRenderInfo<CartaoVisao>) => info.item.id,
-      notifyDataError: () => false,
-    }),
-    [itens],
-  );
+  const dataAdapter = useMemo(() => criarAdaptador(itens), [itens]);
 
   const renderItem = useCallback(
     ({item, index}: CarouselRenderInfo<CartaoVisao>) => (
-      <Cartao item={item} indice={index} onPress={onAbrir} onFocar={aoFocar} />
+      <Cartao item={item} indice={index} acoes={acoes} onFocar={aoFocar} />
     ),
-    [onAbrir, aoFocar],
+    [acoes, aoFocar],
   );
 
   return (

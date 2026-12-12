@@ -1,27 +1,29 @@
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import {
-  Animated,
-  BackHandler,
-  Easing,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import {Animated, BackHandler, StyleSheet, View} from 'react-native';
 import {Carousel, type CarouselRenderInfo} from '@amazon-devices/vega-carousel';
 import {TVFocusGuideView} from '@amazon-devices/react-native-kepler';
 import {useFocusEffect} from '@amazon-devices/react-navigation__native';
 import type {StackScreenProps} from '@amazon-devices/react-navigation__stack';
 import {Abas, focoDaAba} from '../components/Abas';
-import {BotaoFoco} from '../components/BotaoFoco';
-import {focoDoCartao} from '../components/Cartao';
+import {
+  ContextoMenu,
+  focoDoCartao,
+  type AcoesCartao,
+} from '../components/Cartao';
 import {ColunaNavegacao, focoDoDestino} from '../components/ColunaNavegacao';
+import {Erro, Esqueleto, FOCO_TENTAR} from '../components/EstadosCarga';
 import {MenuContexto, focoDaAcao} from '../components/MenuContexto';
 import {Recado} from '../components/Recado';
 import {TelaDestino, focoDoBotao} from '../components/TelaDestino';
 import {Trilho} from '../components/Trilho';
+import {criarAdaptador} from '../app/adaptador';
+import {useColuna} from '../app/coluna';
 import {useEscolhaAdiada} from '../app/escolha';
 import {ContextoFoco, useControleFoco} from '../app/foco';
+import {useMaterias} from '../app/materias';
+import {useMenuContexto} from '../app/menuContexto';
 import {useTeclasRemoto} from '../app/teclas';
+import {useTemporizador} from '../app/temporizador';
 import {
   ABAS,
   ABA_INICIAL,
@@ -30,18 +32,10 @@ import {
   NAV,
   NAV_INICIO,
 } from '../domain/catalogo';
-import {materiasPorAba, montarLinhas, paraCartao} from '../domain/materias';
+import {montarLinhas, paraCartao} from '../domain/materias';
 import {MemoriaPosicao} from '../domain/memoria';
-import type {AcaoCartao, CartaoVisao, Linha, Materia} from '../domain/tipos';
-import {carregarMaterias} from '../services/agenciaBrasil';
-import {
-  cor,
-  duracao,
-  fonte,
-  geo,
-  linhas as listaLinhas,
-  tipo,
-} from '../theme/tokens';
+import type {AcaoCartao, CartaoVisao, Linha} from '../domain/tipos';
+import {cor, duracao, geo, linhas as listaLinhas} from '../theme/tokens';
 import type {PilhaRaiz} from '../App';
 
 type Props = StackScreenProps<PilhaRaiz, 'Inicio'>;
@@ -53,20 +47,11 @@ const ESTILO_LINHAS = {
   pressedItemScaleFactor: 1,
 };
 
-type Carga =
-  | {fase: 'carregando'}
-  | {fase: 'erro'; motivo: string}
-  | {fase: 'pronta'; porAba: Record<string, Materia[]>};
-
-/** Id do botão da tela de erro no controle de foco. */
-const FOCO_TENTAR = 'botao:tentar';
-
-/** Zonas de foco, só para decidir o que OK longo, ☰ e Voltar fazem. */
-type Zona = 'nav' | 'abas' | 'conteudo' | 'contexto';
+/** Zonas de foco, só para decidir o que ☰ e Voltar fazem. */
+type Zona = 'nav' | 'abas' | 'conteudo';
 
 export function Inicio({navigation}: Props) {
-  const [carga, setCarga] = useState<Carga>({fase: 'carregando'});
-  const [colunaAberta, setColunaAberta] = useState(false);
+  const {carga, carregar} = useMaterias();
   // Focar já seleciona: a aba e o destino aparecem na hora, o conteúdo só quando o foco assenta.
   const {
     vista: navVista,
@@ -80,61 +65,31 @@ export function Inicio({navigation}: Props) {
     escolher: escolherAba,
     aplicarJa: aplicarAba,
   } = useEscolhaAdiada(ABA_INICIAL, duracao.assentar);
-  const [menu, setMenu] = useState<CartaoVisao | null>(null);
+  const {
+    item: itemMenu,
+    abrir: abrirMenu,
+    fechar: limparMenu,
+    estaAberto: menuAberto,
+  } = useMenuContexto();
   const [recado, setRecado] = useState('');
+  const sumirRecado = useTemporizador();
 
   const foco = useControleFoco();
   const memoria = useRef(new MemoriaPosicao()).current;
   const zona = useRef<Zona>('conteudo');
-  const cartaoFocado = useRef<CartaoVisao | null>(null);
   const guiaColuna = useRef<React.ComponentRef<typeof TVFocusGuideView>>(null);
   const palco = useRef<React.ComponentRef<typeof TVFocusGuideView>>(null);
-  const timerRecado = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const timerColuna = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  // Animações: a coluna abre (largura) e empurra o palco; as linhas piscam ao trocar de aba.
-  const empurra = useRef(new Animated.Value(0)).current;
-  const pisca = useRef(new Animated.Value(1)).current;
-  const recua = useMemo(() => Animated.multiply(empurra, -1), [empurra]);
-
-  const carregar = useCallback(() => {
-    setCarga({fase: 'carregando'});
-    carregarMaterias().then(
-      (todas) => setCarga({fase: 'pronta', porAba: materiasPorAba(todas)}),
-      (e: unknown) =>
-        setCarga({
-          fase: 'erro',
-          motivo: e instanceof Error ? e.message : String(e),
-        }),
-    );
-  }, []);
-
-  useEffect(carregar, [carregar]);
-
-  useEffect(
-    () => () => {
-      [timerRecado, timerColuna].forEach((t) => {
-        if (t.current) {
-          clearTimeout(t.current);
-        }
-      });
-    },
-    [],
-  );
-
-  useEffect(() => {
-    const config = {
-      duration: duracao.coluna,
-      easing: Easing.out(Easing.quad),
-    };
-    Animated.timing(empurra, {
-      toValue: colunaAberta ? geo.railAberta - geo.rail : 0,
-      useNativeDriver: true,
-      ...config,
-    }).start();
-  }, [colunaAberta, empurra]);
+  const estaNaColuna = useCallback(() => zona.current === 'nav', []);
+  const {
+    aberta: colunaAberta,
+    empurra,
+    recua,
+    abrir: abrirColuna,
+    aoSair: aoSairColuna,
+  } = useColuna(estaNaColuna);
 
   // Piscada de 150 ms ao trocar a aba: as linhas apagam e voltam.
+  const pisca = useRef(new Animated.Value(1)).current;
   useEffect(() => {
     pisca.setValue(0);
     Animated.timing(pisca, {
@@ -164,16 +119,13 @@ export function Inicio({navigation}: Props) {
     return montarLinhas(cartoes, aba.id);
   }, [carga, aba.id]);
 
-  const avisar = useCallback((texto: string) => {
-    setRecado(texto);
-    if (timerRecado.current) {
-      clearTimeout(timerRecado.current);
-    }
-    timerRecado.current = setTimeout(
-      () => setRecado(''),
-      duracao.recadoVisivel,
-    );
-  }, []);
+  const avisar = useCallback(
+    (texto: string) => {
+      setRecado(texto);
+      sumirRecado.agendar(() => setRecado(''), duracao.recadoVisivel);
+    },
+    [sumirRecado],
+  );
 
   const abrirMateria = useCallback(
     (item: CartaoVisao) => navigation.navigate('Materia', {id: item.id}),
@@ -207,13 +159,12 @@ export function Inicio({navigation}: Props) {
   // Conteúdo novo na tela: se o foco estava no antigo, que acabou de sair, vai para o novo.
   // Também é daqui que sai o foco da primeira abertura.
   useEffect(() => {
-    if (zona.current === 'conteudo') {
-      cartaoFocado.current = null;
+    if (zona.current === 'conteudo' && !menuAberto()) {
       if (carga.fase !== 'carregando' || destino.tela) {
         foco.pedir(alvoConteudo());
       }
     }
-  }, [alvoConteudo, carga.fase, destino, foco]);
+  }, [alvoConteudo, carga.fase, destino, foco, menuAberto]);
 
   /** → na coluna leva ao cartão lembrado; sem isto, o foco cartesiano cairia nas abas. */
   const apontarPalco = useCallback(() => {
@@ -239,18 +190,17 @@ export function Inicio({navigation}: Props) {
   /** Fecha o menu de contexto; `devolver` leva o foco ao cartão de onde ele abriu. */
   const fecharMenu = useCallback(
     (devolver = true) => {
-      setMenu(null);
-      zona.current = 'conteudo';
+      limparMenu();
       if (devolver) {
         foco.pedir(alvoConteudo());
       }
     },
-    [foco, alvoConteudo],
+    [limparMenu, foco, alvoConteudo],
   );
 
   const aoAcao = useCallback(
     (acao: AcaoCartao) => {
-      const item = menu;
+      const item = itemMenu;
       const abre = acao.id === 'ler' && item !== null;
       fecharMenu(!abre);
       if (abre) {
@@ -259,12 +209,33 @@ export function Inicio({navigation}: Props) {
         avisar(`${acao.rotulo}: ação fora desta prévia`);
       }
     },
-    [menu, fecharMenu, abrirMateria, avisar],
+    [itemMenu, fecharMenu, abrirMateria, avisar],
   );
 
-  // --- Teclas: OK longo no cartão, ☰ e Voltar ---
+  // Estável: os cartões já montados guardam este objeto.
+  const acoesCartao = useMemo<AcoesCartao>(
+    () => ({
+      // Um segundo OK durante a transição não abre a matéria duas vezes.
+      abrir: (item) => {
+        if (!menuAberto() && navigation.isFocused()) {
+          abrirMateria(item);
+        }
+      },
+      segurar: abrirMenu,
+      // Só na soltura o foco pode sair do cartão: se sair com o OK apertado, o `Carousel`
+      // não vê a soltura e para de responder ao direcional.
+      soltar: () => {
+        if (menuAberto()) {
+          foco.pedir(focoDaAcao(ACOES_CARTAO[0].id));
+        }
+      },
+    }),
+    [menuAberto, abrirMenu, navigation, abrirMateria, foco],
+  );
+
+  // --- Teclas: ☰ e Voltar ---
   const alternarColuna = useCallback(() => {
-    if (menu) {
+    if (menuAberto()) {
       return;
     }
     if (zona.current === 'nav') {
@@ -272,40 +243,28 @@ export function Inicio({navigation}: Props) {
     } else {
       irParaColuna();
     }
-  }, [menu, irParaColuna, irParaPalco]);
+  }, [menuAberto, irParaColuna, irParaPalco]);
 
-  /** Leva o foco ao lugar dele na zona atual. */
+  /** Leva o foco ao lugar dele: o menu, se aberto, ou a zona atual. */
   const recuperarFoco = useCallback(() => {
+    if (menuAberto()) {
+      return foco.pedir(focoDaAcao(ACOES_CARTAO[0].id));
+    }
     switch (zona.current) {
       case 'nav':
         return foco.pedir(focoDoDestino(navVista));
       case 'abas':
         return foco.pedir(focoDaAba(abaVista));
-      case 'contexto':
-        return foco.pedir(focoDaAcao(ACOES_CARTAO[0].id));
       default:
         return foco.pedir(alvoConteudo());
     }
-  }, [foco, navVista, abaVista, alvoConteudo]);
+  }, [menuAberto, foco, navVista, abaVista, alvoConteudo]);
 
   const recuperarRef = useRef(recuperarFoco);
   recuperarRef.current = recuperarFoco;
 
-  const {pressSuprimido, reiniciar} = useTeclasRemoto({
+  useTeclasRemoto({
     telaAtiva: () => navigation.isFocused(),
-    longoAtivo: () =>
-      zona.current === 'conteudo' && cartaoFocado.current !== null,
-    aoSegurar: () => {
-      if (cartaoFocado.current) {
-        zona.current = 'contexto';
-        setMenu(cartaoFocado.current);
-      }
-    },
-    aoSoltarLongo: () => {
-      if (zona.current === 'contexto') {
-        recuperarFoco();
-      }
-    },
     aoMenu: alternarColuna,
     aoNavegar: () => {
       if (carga.fase !== 'carregando') {
@@ -322,18 +281,15 @@ export function Inicio({navigation}: Props) {
         recuperarRef.current();
       }
       jaAbriu.current = true;
-      return () => {
-        foco.cancelar();
-        reiniciar();
-      };
-    }, [foco, reiniciar]),
+      return () => foco.cancelar();
+    }, [foco]),
   );
 
   // Voltar: fecha o menu, depois a coluna. Com tudo fechado, deixa o sistema sair do app.
   useFocusEffect(
     useCallback(() => {
       const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-        if (menu) {
+        if (menuAberto()) {
           fecharMenu();
           return true;
         }
@@ -344,23 +300,12 @@ export function Inicio({navigation}: Props) {
         return false;
       });
       return () => sub.remove();
-    }, [menu, fecharMenu, irParaPalco]),
-  );
-
-  // OK solto depois de um OK longo não abre a matéria por baixo do menu; e um OK repetido
-  // durante a transição não abre a segunda.
-  const aoAbrirCartao = useCallback(
-    (item: CartaoVisao) => {
-      if (!pressSuprimido() && navigation.isFocused()) {
-        abrirMateria(item);
-      }
-    },
-    [pressSuprimido, navigation, abrirMateria],
+    }, [menuAberto, fecharMenu, irParaPalco]),
   );
 
   const aoFocarCartao = useCallback(
     (item: CartaoVisao, linha: number, linhaId: string, coluna: number) => {
-      if (zona.current === 'contexto') {
+      if (menuAberto()) {
         // O menu está por cima: o foco não pode andar pelos cartões atrás dele.
         recuperarRef.current();
         return;
@@ -370,10 +315,9 @@ export function Inicio({navigation}: Props) {
       if (aplicarPendente()) {
         return;
       }
-      cartaoFocado.current = item;
       memoria.guardar(abaRef.current, linha, linhaId, coluna, item.id);
     },
-    [aplicarPendente, memoria],
+    [menuAberto, aplicarPendente, memoria],
   );
 
   const aoFocarDestino = useCallback(() => {
@@ -391,26 +335,11 @@ export function Inicio({navigation}: Props) {
       zona.current = 'nav';
       aplicarAba();
       apontarPalco();
-      if (timerColuna.current) {
-        clearTimeout(timerColuna.current);
-      }
       escolherNav(i);
-      setColunaAberta(true);
+      abrirColuna();
     },
-    [aplicarAba, apontarPalco, escolherNav],
+    [aplicarAba, apontarPalco, escolherNav, abrirColuna],
   );
-
-  // Sair de um item da coluna só fecha se o foco não foi para outro item dela.
-  const aoSairColuna = useCallback(() => {
-    if (timerColuna.current) {
-      clearTimeout(timerColuna.current);
-    }
-    timerColuna.current = setTimeout(() => {
-      if (zona.current !== 'nav') {
-        setColunaAberta(false);
-      }
-    }, duracao.trocaFoco);
-  }, []);
 
   const colunaInicial = useCallback(
     (linhaId: string) => memoria.coluna(linhaId),
@@ -423,23 +352,14 @@ export function Inicio({navigation}: Props) {
         linha={item}
         indice={index}
         colunaInicial={colunaInicial}
-        onAbrir={aoAbrirCartao}
+        acoes={acoesCartao}
         onFocar={aoFocarCartao}
       />
     ),
-    [colunaInicial, aoAbrirCartao, aoFocarCartao],
+    [colunaInicial, acoesCartao, aoFocarCartao],
   );
 
-  const adaptadorLinhas = useMemo(
-    () => ({
-      getItem: (i: number) =>
-        i >= 0 && i < linhas.length ? linhas[i] : undefined,
-      getItemCount: () => linhas.length,
-      getItemKey: (info: CarouselRenderInfo<Linha>) => info.item.id,
-      notifyDataError: () => false,
-    }),
-    [linhas],
-  );
+  const adaptadorLinhas = useMemo(() => criarAdaptador(linhas), [linhas]);
 
   return (
     <ContextoFoco.Provider value={foco}>
@@ -462,22 +382,24 @@ export function Inicio({navigation}: Props) {
                     <Erro motivo={carga.motivo} onTentar={carregar} />
                   )}
                   {carga.fase === 'pronta' && (
-                    <Carousel<Linha>
-                      key={aba.id}
-                      uniqueId={`linhas-${aba.id}`}
-                      dataAdapter={adaptadorLinhas}
-                      renderItem={renderLinha}
-                      orientation="vertical"
-                      containerStyle={estilos.carouselLinhas}
-                      initialStartIndex={memoria.posicao(aba.id)?.linha ?? 0}
-                      renderedItemsCount={listaLinhas.renderizadas}
-                      numOffsetItems={listaLinhas.deslocadas}
-                      selectionStrategy="anchored"
-                      itemStyle={ESTILO_LINHAS}
-                      animationDuration={{
-                        itemScrollDuration: duracao.passoLinha,
-                      }}
-                    />
+                    <ContextoMenu.Provider value={itemMenu !== null}>
+                      <Carousel<Linha>
+                        key={aba.id}
+                        uniqueId={`linhas-${aba.id}`}
+                        dataAdapter={adaptadorLinhas}
+                        renderItem={renderLinha}
+                        orientation="vertical"
+                        containerStyle={estilos.carouselLinhas}
+                        initialStartIndex={memoria.posicao(aba.id)?.linha ?? 0}
+                        renderedItemsCount={listaLinhas.renderizadas}
+                        numOffsetItems={listaLinhas.deslocadas}
+                        selectionStrategy="anchored"
+                        itemStyle={ESTILO_LINHAS}
+                        animationDuration={{
+                          itemScrollDuration: duracao.passoLinha,
+                        }}
+                      />
+                    </ContextoMenu.Provider>
                   )}
                 </Animated.View>
                 {/* Depois das linhas: o cabeçalho opaco cobre os cartões que rolam para cima. Dentro do guia do palco (o ↓ alcança os cartões), mas fixo na tela: cancela o empurrão. */}
@@ -508,42 +430,10 @@ export function Inicio({navigation}: Props) {
           onSairItem={aoSairColuna}
         />
 
-        {menu && (
-          <MenuContexto
-            titulo={menu.titulo}
-            onAcao={(acao) => !pressSuprimido() && aoAcao(acao)}
-          />
-        )}
+        {itemMenu && <MenuContexto titulo={itemMenu.titulo} onAcao={aoAcao} />}
         <Recado texto={recado} />
       </View>
     </ContextoFoco.Provider>
-  );
-}
-
-/** Esqueleto do Início: quadros neutros no lugar das fotos, até o RSS chegar. */
-function Esqueleto() {
-  return (
-    <View style={estilos.esqueleto}>
-      {[0, 1, 2].map((i) => (
-        <View key={i} style={estilos.esqueletoCartao} />
-      ))}
-    </View>
-  );
-}
-
-function Erro({motivo, onTentar}: {motivo: string; onTentar: () => void}) {
-  return (
-    <View style={estilos.erro}>
-      <Text style={estilos.erroTexto}>
-        {`Não foi possível carregar a Agência Brasil (${motivo}).`}
-      </Text>
-      <BotaoFoco
-        icone="ler"
-        rotulo="Tentar de novo"
-        foco={FOCO_TENTAR}
-        onPress={onTentar}
-      />
-    </View>
   );
 }
 
@@ -571,20 +461,4 @@ const estilos = StyleSheet.create({
   },
   linhas: {flex: 1, marginTop: geo.focoY},
   carouselLinhas: {width: '100%', height: geo.tela.h - geo.focoY},
-  esqueleto: {flexDirection: 'row'},
-  esqueletoCartao: {
-    width: geo.foto.w,
-    height: geo.foto.h,
-    marginTop: geo.faixaTexto,
-    marginRight: geo.vao + geo.bordaFoco * 2,
-    backgroundColor: cor.neutro,
-  },
-  erro: {paddingTop: geo.margemY},
-  erroTexto: {
-    ...tipo.erro,
-    fontFamily: fonte.media,
-    color: cor.suave,
-    marginBottom: geo.margemY,
-    includeFontPadding: false,
-  },
 });

@@ -1,4 +1,4 @@
-import React, {useEffect, useRef} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import {Animated, Easing, StyleSheet, Text, View} from 'react-native';
 import {TVFocusGuideView} from '@amazon-devices/react-native-kepler';
 import {BotaoFoco} from './BotaoFoco';
@@ -20,10 +20,13 @@ interface Props {
  * título da matéria e as ações em coluna (Ler, Salvar, Ocultar). O Vega não tem componente
  * de menu de contexto: é um painel de `View` por cima do palco, e o foco fica preso nele com
  * `TVFocusGuideView` (`trapFocus*`). Só é montado aberto; o foco inicial é a 1ª ação (Ler),
- * e quem o leva até lá é o Início, quando o OK longo é solto.
+ * e quem o leva até lá é o Início, quando o OK longo é solto. Até lá, com o OK ainda apertado,
+ * o Ler já aparece com o desenho de foco.
  */
 export function MenuContexto({titulo, onAcao}: Props) {
   const entrada = useRef(new Animated.Value(geo.menuContexto.w)).current;
+  // Vira true no primeiro foco de verdade; daí em diante o desenho segue só o foco.
+  const [focoChegou, setFocoChegou] = useState(false);
 
   useEffect(() => {
     Animated.timing(entrada, {
@@ -48,12 +51,14 @@ export function MenuContexto({titulo, onAcao}: Props) {
           trapFocusLeft
           trapFocusRight
           style={estilos.acoes}>
-          {ACOES_CARTAO.map((a) => (
+          {ACOES_CARTAO.map((a, i) => (
             <BotaoFoco
               key={a.id}
               foco={focoDaAcao(a.id)}
               icone={a.icone}
               rotulo={a.rotulo}
+              destacado={i === 0 && !focoChegou}
+              onFocus={() => setFocoChegou(true)}
               onPress={() => onAcao(a)}
               testID={`acao-${a.id}`}
             />

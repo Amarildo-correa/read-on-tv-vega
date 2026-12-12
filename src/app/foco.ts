@@ -9,7 +9,7 @@
  * montar, foca, confirma pelo `onFocus` e repete até pegar ou vencer. (`getFocused()` não
  * serve para confirmar: nesta versão do Vega devolve sempre `undefined`.)
  */
-import {createContext, useContext, useEffect, useRef} from 'react';
+import {createContext, useContext, useEffect, useRef, useState} from 'react';
 import {findNodeHandle, type View} from 'react-native';
 import {FocusManager} from '@amazon-devices/react-native-kepler';
 import {duracao} from '../theme/tokens';
@@ -160,12 +160,13 @@ export function useControleFoco(): ControleFoco {
 }
 
 /**
- * Registra um focável no controle da tela. Devolve a ref do componente e os avisos a
- * chamar no `onFocus` e no `onBlur`. Acompanha a reciclagem: se o id muda na mesma view, o registro muda junto.
+ * Registra um focável no controle da tela. Devolve a ref do componente, se ele está focado e
+ * os avisos a chamar no `onFocus` e no `onBlur`. Acompanha a reciclagem: se o id muda na mesma view, o registro muda junto.
  */
 export function useFocavel(id: string) {
   const controle = useContext(ContextoFoco);
   const ref = useRef<View>(null);
+  const [focado, setFocado] = useState(false);
   useEffect(() => {
     const no = ref.current;
     if (!controle || !no) {
@@ -176,7 +177,14 @@ export function useFocavel(id: string) {
   }, [controle, id]);
   return {
     ref,
-    aoReceber: () => controle?.recebeu(id),
-    aoPerder: () => controle?.perdeu(id),
+    focado,
+    aoReceber: () => {
+      setFocado(true);
+      controle?.recebeu(id);
+    },
+    aoPerder: () => {
+      setFocado(false);
+      controle?.perdeu(id);
+    },
   };
 }

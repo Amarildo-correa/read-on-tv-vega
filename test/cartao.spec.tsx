@@ -1,0 +1,44 @@
+import React from 'react';
+import {fireEvent, render} from '@testing-library/react-native';
+import {Cartao, ContextoMenu} from '../src/components/Cartao';
+import {cor} from '../src/theme/tokens';
+
+const item = {
+  id: '1',
+  titulo: 'Título',
+  editoria: '',
+  apoio: 'há 1 h',
+  imagem: '',
+};
+
+function montar(menuAberto = false) {
+  const acoes = {abrir: jest.fn(), segurar: jest.fn(), soltar: jest.fn()};
+  const arvore = (aberto: boolean) => (
+    <ContextoMenu.Provider value={aberto}>
+      <Cartao item={item} indice={0} acoes={acoes} onFocar={jest.fn()} />
+    </ContextoMenu.Provider>
+  );
+  const tela = render(arvore(menuAberto));
+  return {acoes, tela, abrirMenu: () => tela.rerender(arvore(true))};
+}
+
+describe('Cartao', () => {
+  it('liga o OK curto, o segurado e a soltura às ações', () => {
+    const {acoes, tela} = montar();
+    const botao = tela.getByRole('button');
+    fireEvent(botao, 'press');
+    fireEvent(botao, 'longPress');
+    fireEvent(botao, 'pressOut');
+    expect(acoes.abrir).toHaveBeenCalledWith(item);
+    expect(acoes.segurar).toHaveBeenCalledWith(item);
+    expect(acoes.soltar).toHaveBeenCalledTimes(1);
+  });
+
+  it('perde o desenho de foco com o menu aberto', () => {
+    const {tela, abrirMenu} = montar();
+    fireEvent(tela.getByRole('button'), 'focus');
+    expect(tela.getByText('Título')).toHaveStyle({color: cor.foco});
+    abrirMenu();
+    expect(tela.getByText('Título')).toHaveStyle({color: cor.repouso});
+  });
+});

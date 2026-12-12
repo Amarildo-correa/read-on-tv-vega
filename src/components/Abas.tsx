@@ -3,7 +3,6 @@ import React, {
   memo,
   useCallback,
   useContext,
-  useEffect,
   useMemo,
   useRef,
   useState,
@@ -12,7 +11,9 @@ import {Pressable, StyleSheet, Text, View} from 'react-native';
 import {Carousel, type CarouselRenderInfo} from '@amazon-devices/vega-carousel';
 import {ABAS} from '../domain/catalogo';
 import type {Aba} from '../domain/tipos';
+import {criarAdaptador} from '../app/adaptador';
 import {useFocavel} from '../app/foco';
+import {useTemporizador} from '../app/temporizador';
 import {corDoEstado} from './BotaoFoco';
 import {abas, cor, duracao, fonte, geo, tipo} from '../theme/tokens';
 
@@ -27,12 +28,7 @@ const ESTILO_ABAS = {
 
 const ANIMACAO_ABAS = {itemScrollDuration: duracao.passoAba};
 
-const adaptador = {
-  getItem: (i: number): Aba | undefined => ABAS[i],
-  getItemCount: () => ABAS.length,
-  getItemKey: (info: CarouselRenderInfo<Aba>) => info.item.id,
-  notifyDataError: () => false,
-};
+const adaptador = criarAdaptador<Aba>(ABAS);
 
 /** Id da aba no controle de foco. */
 export const focoDaAba = (indice: number): string => `aba:${ABAS[indice].id}`;
@@ -69,9 +65,9 @@ const ContextoAbas = createContext<EstadoAbas>({
 function AbaItem({aba, indice}: {aba: Aba; indice: number}) {
   const {selecionada, zona, coluna, aoReceber, aoSair} =
     useContext(ContextoAbas);
-  const [focada, setFocada] = useState(false);
   const foco = useFocavel(focoDaAba(indice));
   const ativa = indice === selecionada;
+  const focada = foco.focado;
   return (
     <Pressable
       ref={foco.ref}
@@ -83,12 +79,10 @@ function AbaItem({aba, indice}: {aba: Aba; indice: number}) {
         coluna && indice <= selecionada && estilos.escondida,
       ]}
       onFocus={() => {
-        setFocada(true);
         foco.aoReceber();
         aoReceber(indice);
       }}
       onBlur={() => {
-        setFocada(false);
         foco.aoPerder();
         aoSair();
       }}>
@@ -127,37 +121,24 @@ const renderAba = ({item, index}: CarouselRenderInfo<Aba>) => (
  */
 function AbasBase({selecionada, onSelecionar, onFocar, coluna}: Props) {
   const [zona, setZona] = useState(false);
-  const timerZona = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const apagarZona = useTemporizador();
   /** Só na montagem: depois, quem move a seleção é o próprio Carousel. */
   const inicial = useRef(selecionada).current;
 
   const aoReceber = useCallback(
     (indice: number) => {
-      if (timerZona.current) {
-        clearTimeout(timerZona.current);
-      }
+      apagarZona.cancelar();
       setZona(true);
       onFocar();
       onSelecionar(indice);
     },
-    [onFocar, onSelecionar],
+    [apagarZona, onFocar, onSelecionar],
   );
 
   // Sair de uma aba só apaga a zona se o foco não foi para outra aba.
-  const aoSair = useCallback(() => {
-    if (timerZona.current) {
-      clearTimeout(timerZona.current);
-    }
-    timerZona.current = setTimeout(() => setZona(false), duracao.trocaFoco);
-  }, []);
-
-  useEffect(
-    () => () => {
-      if (timerZona.current) {
-        clearTimeout(timerZona.current);
-      }
-    },
-    [],
+  const aoSair = useCallback(
+    () => apagarZona.agendar(() => setZona(false), duracao.trocaFoco),
+    [apagarZona],
   );
 
   const estado = useMemo(

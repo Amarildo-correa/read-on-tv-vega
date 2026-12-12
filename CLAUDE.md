@@ -35,14 +35,15 @@ npm run build:release                             # pacotes em build/<arquitetur
 
 **Telas:** a pilha em `App.tsx` tem só `Inicio` e `Materia`. Os outros destinos da coluna (Busca, Biblioteca etc.) não são rotas: são um `TelaDestino` dentro do Início. O Início continua montado quando a Matéria abre, e é isso que preserva as listas e a posição; o foco, quem devolve é o Início.
 
-**Foco e teclas:** é a parte mais delicada; a lógica está em `screens/Inicio.tsx`, `app/foco.ts` e `app/teclas.ts`.
+**Foco e teclas:** é a parte mais delicada; a lógica está em `screens/Inicio.tsx`, `app/foco.ts`, `app/menuContexto.ts`, `app/coluna.ts` e `app/teclas.ts`.
 - O foco direcional é do Vega (foco cartesiano, `Carousel`, `TVFocusGuideView`). Por código, só pelo `ControleFoco` (`foco.pedir(id)`), nunca com `FocusManager.focus` direto: o Vega ignora sem avisar um pedido feito cedo demais, e o controle repete até o `onFocus` confirmar.
 - O Vega não restaura o foco ao voltar de uma tela nem quando o focado desmonta. Quem devolve é o Início (`recuperarFoco`); a cada tecla, `foco.conferir` recupera o foco se ele não estiver em lugar nenhum.
 - Todo focável usa `useFocavel(id)` e avisa `aoReceber`/`aoPerder`. Guarde ids, não nós: o `Carousel` recicla as views.
-- Nunca tire o foco de um cartão com o OK apertado: o `Carousel` não vê a soltura e para de responder ao direcional. Por isso o menu de contexto só recebe o foco em `aoSoltarLongo`.
+- Nunca tire o foco de um cartão com o OK apertado: o `Carousel` não vê a soltura e para de responder ao direcional. Por isso o menu de contexto só recebe o foco no `onPressOut` do cartão (`AcoesCartao.soltar`); até lá o foco é só desenhado (`ContextoMenu`, `destacado`).
 - Focar já seleciona, sem OK: uma aba troca as linhas, e um item da coluna troca o destino. A seleção aparece na hora (`vista`), mas o conteúdo só monta depois de `duracao.assentar` (`aplicada`, em `app/escolha.ts`).
-- A ref `zona` diz onde está o foco e decide o que OK longo, ☰ e Voltar fazem. Uma área focável nova precisa atualizá-la no `onFocus`.
-- `useTVEventHandler` só observa: soltar um OK longo ainda dispara o `onPress`. Cartões e menu de contexto consultam `pressSuprimido()` para ignorá-lo.
+- A ref `zona` diz onde está o foco e decide o que ☰ e Voltar fazem; se o menu está aberto, quem diz é só `useMenuContexto`. Uma área focável nova precisa atualizá-la no `onFocus`.
+- O OK segurado é o `onLongPress` do `Pressable`, que já cancela o `onPress` da soltura. `teclas.ts` cuida só do ☰ e da conferência do foco.
+- O encolher do OK é `useEscalaPress`, não o do `Carousel`, que não se desfaz com o OK apertado.
 - O Vega pode entregar o mesmo evento de tecla duas vezes; `teclas.ts` trata isso. Teste ☰ no build Release: no Debug ela abre o menu de desenvolvimento.
 
 **Listas:** tudo é `Carousel` (`@amazon-devices/vega-carousel`): as linhas são um vertical de `Trilho`s, cada um com o seu horizontal, e as abas são outro horizontal (`components/Abas.tsx`).

@@ -5,6 +5,7 @@ import type {StackScreenProps} from '@amazon-devices/react-navigation__stack';
 import {BotaoFoco} from '../components/BotaoFoco';
 import {ContextoFoco, useControleFoco} from '../app/foco';
 import {useTeclasRemoto} from '../app/teclas';
+import {mensagemDeErro} from '../domain/erro';
 import {buscarMateria} from '../services/agenciaBrasil';
 import {cor, fonte, geo, tipo} from '../theme/tokens';
 import type {PilhaRaiz} from '../App';
@@ -37,10 +38,7 @@ export function Materia({route, navigation}: Props) {
       },
       (e: unknown) => {
         if (ativo) {
-          setEstado({
-            fase: 'erro',
-            motivo: e instanceof Error ? e.message : String(e),
-          });
+          setEstado({fase: 'erro', motivo: mensagemDeErro(e)});
         }
       },
     );

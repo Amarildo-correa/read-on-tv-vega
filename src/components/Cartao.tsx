@@ -1,14 +1,24 @@
-import React, {memo, useState} from 'react';
-import {Image, Pressable, StyleSheet, Text, View} from 'react-native';
+import React, {createContext, memo, useContext, useEffect} from 'react';
+import {Animated, Image, Pressable, StyleSheet, Text, View} from 'react-native';
+import {useEscalaPress} from '../app/escalaPress';
 import {useFocavel} from '../app/foco';
 import type {CartaoVisao} from '../domain/tipos';
-import {cor, fonte, geo, tipo} from '../theme/tokens';
+import {cor, duracao, escala, fonte, geo, tipo} from '../theme/tokens';
+
+/** O que o OK faz num cartão. O objeto tem de ser estável: o `Carousel` não redesenha. */
+export interface AcoesCartao {
+  abrir: (item: CartaoVisao) => void;
+  /** OK segurado. */
+  segurar: (item: CartaoVisao) => void;
+  /** OK solto, curto ou longo. */
+  soltar: () => void;
+}
 
 interface Props {
   item: CartaoVisao;
   /** Posição no trilho. */
   indice: number;
-  onPress: (item: CartaoVisao) => void;
+  acoes: AcoesCartao;
   onFocar: (item: CartaoVisao, indice: number) => void;
 }
 
@@ -16,13 +26,29 @@ interface Props {
 export const focoDoCartao = (id: string): string => `cartao:${id}`;
 
 /**
+ * true com o menu de contexto aberto. Vai por contexto porque o `Carousel` não redesenha os
+ * itens já montados.
+ */
+export const ContextoMenu = createContext(false);
+
+/**
  * Cartão da matéria: título (até 2 linhas) e linha de apoio sobre a foto 2:1. Em foco, o
  * título muda de cor e a moldura de 6 px envolve a foto (mudança física, não só de cor).
- * O encolher do OK (0,96) vem do próprio Carousel (`pressedItemScaleFactor`).
+ * O OK encolhe o cartão (0,96). Com o menu de contexto aberto, ele volta ao tamanho e perde o
+ * desenho de foco, mesmo com o OK ainda apertado e o foco ainda aqui.
  */
-function CartaoBase({item, indice, onPress, onFocar}: Props) {
-  const [focado, setFocado] = useState(false);
+function CartaoBase({item, indice, acoes, onFocar}: Props) {
+  const menuAberto = useContext(ContextoMenu);
   const foco = useFocavel(focoDoCartao(item.id));
+  const emFoco = foco.focado && !menuAberto;
+  const press = useEscalaPress(escala.press);
+  const desencolher = press.soltar;
+
+  useEffect(() => {
+    if (menuAberto) {
+      desencolher();
+    }
+  }, [menuAberto, desencolher]);
 
   return (
     <Pressable
@@ -30,54 +56,64 @@ function CartaoBase({item, indice, onPress, onFocar}: Props) {
       role="button"
       aria-label={item.titulo}
       style={estilos.cartao}
-      onPress={() => onPress(item)}
+      delayLongPress={duracao.segurarOk}
+      onPress={() => acoes.abrir(item)}
+      onLongPress={() => acoes.segurar(item)}
+      onPressIn={() => {
+        // A repetição do OK segurado não pode encolher de novo com o menu aberto.
+        if (!menuAberto) {
+          press.apertar();
+        }
+      }}
+      onPressOut={() => {
+        press.soltar();
+        acoes.soltar();
+      }}
       onFocus={() => {
-        setFocado(true);
         foco.aoReceber();
         onFocar(item, indice);
       }}
-      onBlur={() => {
-        setFocado(false);
-        foco.aoPerder();
-      }}>
-      <View style={estilos.faixaTexto}>
-        <Text
-          style={[
-            estilos.titulo,
-            {
-              color: focado ? cor.foco : cor.repouso,
-              textDecorationLine: focado ? 'underline' : 'none',
-              textDecorationColor: cor.foco,
-            },
-          ]}
-          numberOfLines={2}>
-          {item.titulo}
-        </Text>
-      </View>
-      <View style={estilos.apoio}>
-        {item.editoria !== '' && (
-          <Text style={[estilos.apoioTexto, estilos.editoria]}>
-            {item.editoria}
+      onBlur={foco.aoPerder}>
+      <Animated.View style={[estilos.cartao, press.estilo]}>
+        <View style={estilos.faixaTexto}>
+          <Text
+            style={[
+              estilos.titulo,
+              {
+                color: emFoco ? cor.foco : cor.repouso,
+                textDecorationLine: emFoco ? 'underline' : 'none',
+                textDecorationColor: cor.foco,
+              },
+            ]}
+            numberOfLines={2}>
+            {item.titulo}
           </Text>
-        )}
-        <Text style={estilos.apoioTexto}>{item.apoio}</Text>
-      </View>
-      <View
-        style={[
-          estilos.moldura,
-          {borderColor: focado ? cor.foco : 'transparent'},
-        ]}>
-        <View style={estilos.foto}>
-          {item.imagem !== '' && (
-            <Image
-              aria-hidden
-              source={{uri: item.imagem}}
-              style={estilos.imagem}
-              resizeMode="cover"
-            />
-          )}
         </View>
-      </View>
+        <View style={estilos.apoio}>
+          {item.editoria !== '' && (
+            <Text style={[estilos.apoioTexto, estilos.editoria]}>
+              {item.editoria}
+            </Text>
+          )}
+          <Text style={estilos.apoioTexto}>{item.apoio}</Text>
+        </View>
+        <View
+          style={[
+            estilos.moldura,
+            {borderColor: emFoco ? cor.foco : 'transparent'},
+          ]}>
+          <View style={estilos.foto}>
+            {item.imagem !== '' && (
+              <Image
+                aria-hidden
+                source={{uri: item.imagem}}
+                style={estilos.imagem}
+                resizeMode="cover"
+              />
+            )}
+          </View>
+        </View>
+      </Animated.View>
     </Pressable>
   );
 }

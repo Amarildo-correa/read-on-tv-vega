@@ -27,6 +27,8 @@ export const App = () => (
       initialRouteName="Inicio"
       screenOptions={{
         headerShown: false,
+        // Troca seca: a transição padrão desloca a tela inteira, e o foco é pedido no meio dela.
+        animation: 'none',
         cardStyle: {backgroundColor: cor.fundo},
       }}>
       <Pilha.Screen name="Inicio" component={Inicio} />
