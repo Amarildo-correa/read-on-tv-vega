@@ -27,7 +27,7 @@ export const App = () => (
       initialRouteName="Inicio"
       screenOptions={{
         headerShown: false,
-        // Troca seca: a transição padrão desloca a tela inteira, e o foco é pedido no meio dela.
+        // Sem transição da pilha: quem anima a troca é `components/TrocaDeView`, em cada tela.
         animation: 'none',
         cardStyle: {backgroundColor: cor.fundo},
       }}>

@@ -17,6 +17,7 @@ import {MenuContexto, focoDaAcao} from '../components/MenuContexto';
 import {Recado} from '../components/Recado';
 import {TelaDestino, focoDoBotao} from '../components/TelaDestino';
 import {Trilho} from '../components/Trilho';
+import {TrocaDeView} from '../components/TrocaDeView';
 import {criarAdaptador} from '../app/adaptador';
 import {criarAntecipador} from '../app/antecipacao';
 import {useColuna} from '../app/coluna';
@@ -524,6 +525,8 @@ export function Inicio({navigation}: Props) {
             )}
           </TVFocusGuideView>
         </Animated.View>
+
+        <TrocaDeView chave={destino.id} />
 
         {/* A coluna vem depois do palco e do cabeçalho: aberta, fica por cima de tudo. */}
         <ColunaNavegacao

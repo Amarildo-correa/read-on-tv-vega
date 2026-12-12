@@ -3,6 +3,7 @@ import {StyleSheet, Text, View} from 'react-native';
 import {useFocusEffect} from '@amazon-devices/react-navigation__native';
 import type {StackScreenProps} from '@amazon-devices/react-navigation__stack';
 import {BotaoFoco} from '../components/BotaoFoco';
+import {TrocaDeView} from '../components/TrocaDeView';
 import {ContextoFoco, useControleFoco} from '../app/foco';
 import {useTeclasRemoto} from '../app/teclas';
 import {mensagemDeErro} from '../domain/erro';
@@ -106,6 +107,7 @@ export function Materia({route, navigation}: Props) {
             {texto}
           </Text>
         )}
+        <TrocaDeView />
       </View>
     </ContextoFoco.Provider>
   );

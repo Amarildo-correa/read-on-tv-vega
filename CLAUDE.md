@@ -33,7 +33,7 @@ npm run build:release                             # pacotes em build/<arquitetur
 - A ordem de `FEEDS` em `domain/catalogo.ts` é prioridade: matéria repetida fica com a editoria do primeiro feed.
 - `domain/` são funções puras, sem React. `catalogo.ts` concentra feeds, abas, destinos da coluna e ações do menu: item novo entra ali, não nos componentes.
 
-**Telas:** a pilha em `App.tsx` tem só `Inicio` e `Materia`. Os outros destinos da coluna (Busca, Biblioteca etc.) não são rotas: são um `TelaDestino` dentro do Início. O Início continua montado quando a Matéria abre, e é isso que preserva as listas e a posição; o foco, quem devolve é o Início.
+**Telas:** a pilha em `App.tsx` tem só `Inicio` e `Materia`. Os outros destinos da coluna (Busca, Biblioteca etc.) não são rotas: são um `TelaDestino` dentro do Início. O Início continua montado quando a Matéria abre, e é isso que preserva as listas e a posição; o foco, quem devolve é o Início. A pilha não tem transição: toda troca de view (rota ou destino) é a cortina de `components/TrocaDeView`, e view nova precisa dela.
 
 **Foco e teclas:** é a parte mais delicada; a lógica está em `screens/Inicio.tsx`, `app/foco.ts`, `app/menuContexto.ts`, `app/coluna.ts` e `app/teclas.ts`.
 - O foco direcional é do Vega (foco cartesiano, `Carousel`, `TVFocusGuideView`). Por código, só pelo `ControleFoco` (`foco.pedir(id)`), nunca com `FocusManager.focus` direto: o Vega ignora sem avisar um pedido feito cedo demais, e o controle repete até o `onFocus` confirmar.
