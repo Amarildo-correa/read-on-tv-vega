@@ -13,7 +13,7 @@ const item = {
 };
 
 function montar(menuAberto = false) {
-  const acoes = {abrir: jest.fn(), segurar: jest.fn(), soltar: jest.fn()};
+  const acoes = {abrir: jest.fn(), segurar: jest.fn()};
   const arvore = (aberto: boolean) => (
     <ContextoMenu.Provider value={aberto}>
       <Cartao item={item} indice={0} acoes={acoes} onFocar={jest.fn()} />
@@ -24,15 +24,13 @@ function montar(menuAberto = false) {
 }
 
 describe('Cartao', () => {
-  it('liga o OK curto, o segurado e a soltura às ações', () => {
+  it('liga o OK curto e o segurado às ações', () => {
     const {acoes, tela} = montar();
     const botao = tela.getByRole('button');
     fireEvent(botao, 'press');
     fireEvent(botao, 'longPress');
-    fireEvent(botao, 'pressOut');
     expect(acoes.abrir).toHaveBeenCalledWith(item);
     expect(acoes.segurar).toHaveBeenCalledWith(item);
-    expect(acoes.soltar).toHaveBeenCalledTimes(1);
   });
 
   it('mostra a foto da matéria com o FastImage', () => {
@@ -41,7 +39,7 @@ describe('Cartao', () => {
       <Cartao
         item={{...item, imagem: uri}}
         indice={0}
-        acoes={{abrir: jest.fn(), segurar: jest.fn(), soltar: jest.fn()}}
+        acoes={{abrir: jest.fn(), segurar: jest.fn()}}
         onFocar={jest.fn()}
       />,
     );
@@ -55,7 +53,7 @@ describe('Cartao', () => {
       <Cartao
         item={{...item, imagem: 'https://exemplo/foto.jpg'}}
         indice={0}
-        acoes={{abrir: jest.fn(), segurar: jest.fn(), soltar: jest.fn()}}
+        acoes={{abrir: jest.fn(), segurar: jest.fn()}}
         onFocar={jest.fn()}
         prioritaria
       />,

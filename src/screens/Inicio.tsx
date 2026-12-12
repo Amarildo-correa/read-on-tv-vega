@@ -1,6 +1,6 @@
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {Animated, BackHandler, StyleSheet, View} from 'react-native';
-import {Carousel, type CarouselRenderInfo} from '@amazon-devices/vega-carousel';
+import type {CarouselRenderInfo} from '@amazon-devices/vega-carousel';
 import {TVFocusGuideView} from '@amazon-devices/react-native-kepler';
 import {useFocusEffect} from '@amazon-devices/react-navigation__native';
 import type {StackScreenProps} from '@amazon-devices/react-navigation__stack';
@@ -12,6 +12,7 @@ import {
 } from '../components/Cartao';
 import {ColunaNavegacao, focoDoDestino} from '../components/ColunaNavegacao';
 import {Erro, Esqueleto, FOCO_TENTAR} from '../components/EstadosCarga';
+import {Linhas} from '../components/Linhas';
 import {MenuContexto, focoDaAcao} from '../components/MenuContexto';
 import {Recado} from '../components/Recado';
 import {TelaDestino, focoDoBotao} from '../components/TelaDestino';
@@ -29,7 +30,7 @@ import {
   ABAS,
   ABA_INICIAL,
   ABA_TODAS,
-  ACOES_CARTAO,
+  ACAO_INICIAL,
   NAV,
   NAV_INICIO,
 } from '../domain/catalogo';
@@ -48,13 +49,6 @@ import {
 import type {PilhaRaiz} from '../App';
 
 type Props = StackScreenProps<PilhaRaiz, 'Inicio'>;
-
-/** O Carousel vertical só rola: sem escala no foco nem no OK (quem encolhe é o cartão). */
-const ESTILO_LINHAS = {
-  itemPadding: 0,
-  selectedItemScaleFactor: 1,
-  pressedItemScaleFactor: 1,
-};
 
 /** Onde começa, a partir do foco, o que as listas ainda não montaram. */
 const JANELA_ADIANTE = {
@@ -93,6 +87,7 @@ export function Inicio({navigation}: Props) {
   const [recado, setRecado] = useState('');
   /** Muda para remontar as linhas do começo (OK numa aba). */
   const [volta, setVolta] = useState(0);
+  const remontarLinhas = useCallback(() => setVolta((v) => v + 1), []);
   const sumirRecado = useTemporizador();
 
   const foco = useControleFoco();
@@ -109,7 +104,7 @@ export function Inicio({navigation}: Props) {
     aoSair: aoSairColuna,
   } = useColuna(estaNaColuna);
 
-  // Piscada de 150 ms ao trocar a aba: as linhas apagam e voltam.
+  // Piscada de 150 ms ao trocar a aba ou remontar as linhas do começo: elas apagam e voltam.
   const pisca = useRef(new Animated.Value(1)).current;
   useEffect(() => {
     pisca.setValue(0);
@@ -118,7 +113,7 @@ export function Inicio({navigation}: Props) {
       duration: duracao.pisca,
       useNativeDriver: true,
     }).start();
-  }, [abaSel, pisca]);
+  }, [abaSel, volta, pisca]);
 
   // Vindo do palco, o foco entra na coluna pelo item do destino atual, não pelo mais próximo.
   useEffect(() => {
@@ -216,12 +211,12 @@ export function Inicio({navigation}: Props) {
         return;
       }
       if (doComeco) {
-        setVolta((v) => v + 1);
+        remontarLinhas();
       } else {
         foco.pedir(alvoConteudo());
       }
     },
-    [aplicarPendente, foco, alvoConteudo],
+    [aplicarPendente, remontarLinhas, foco, alvoConteudo],
   );
 
   const irParaPalco = useCallback(
@@ -247,26 +242,51 @@ export function Inicio({navigation}: Props) {
     [limparMenu, foco, alvoConteudo],
   );
 
+  /** OK longo ainda apertado: o foco não sai do cartão e o menu não aceita ação. */
+  const okPreso = useRef(false);
+  const posSoltura = useTemporizador();
+
   const aoAcao = useCallback(
     (acao: AcaoCartao) => {
       const item = itemMenu;
-      // OK num botão do menu que já está de saída.
-      if (item === null) {
+      // OK num botão do menu que já está de saída, ou o mesmo OK que abriu o menu.
+      if (item === null || okPreso.current) {
         return;
       }
-      const abre = acao.id === 'ler';
-      fecharMenu(!abre);
-      if (abre) {
-        abrirMateria(item);
-      } else {
-        avisar(`${acao.rotulo}: ação fora desta prévia`);
+      switch (acao.id) {
+        case 'fechar':
+          fecharMenu();
+          break;
+        case 'topo':
+          fecharMenu(false);
+          // Antes de remontar: com a zona no conteúdo, o foco iria para o 1º cartão.
+          zona.current = 'abas';
+          if (memoria.esquecer(aba.id)) {
+            remontarLinhas();
+          }
+          foco.pedir(focoDaAba(abaSel));
+          break;
+        case 'ler':
+          fecharMenu(false);
+          abrirMateria(item);
+          break;
+        default:
+          fecharMenu();
+          avisar(`${acao.rotulo}: ação fora desta prévia`);
       }
     },
-    [itemMenu, fecharMenu, abrirMateria, avisar],
+    [
+      itemMenu,
+      fecharMenu,
+      memoria,
+      aba.id,
+      remontarLinhas,
+      foco,
+      abaSel,
+      abrirMateria,
+      avisar,
+    ],
   );
-
-  /** OK longo ainda apertado: o foco não pode sair do cartão. */
-  const okPreso = useRef(false);
 
   // Estável: os cartões já montados guardam este objeto.
   const acoesCartao = useMemo<AcoesCartao>(
@@ -281,17 +301,24 @@ export function Inicio({navigation}: Props) {
         okPreso.current = true;
         abrirMenu(item);
       },
-      // Só na soltura o foco pode sair do cartão: se sair com o OK apertado, o `Carousel`
-      // não vê a soltura e para de responder ao direcional.
-      soltar: () => {
-        okPreso.current = false;
-        if (menuAberto()) {
-          foco.pedir(focoDaAcao(ACOES_CARTAO[0].id));
-        }
-      },
     }),
-    [menuAberto, abrirMenu, navigation, abrirMateria, foco],
+    [menuAberto, abrirMenu, navigation, abrirMateria],
   );
+
+  // Só com a tecla solta o foco pode sair do cartão: se sair com o OK apertado, o
+  // `Carousel` não vê a soltura e para de responder ao direcional, e o menu recebe o OK.
+  const aoSoltarOk = () => {
+    if (!okPreso.current) {
+      return;
+    }
+    // Um instante depois: o cartão e o menu ainda estão tratando a mesma soltura.
+    posSoltura.agendar(() => {
+      okPreso.current = false;
+      if (menuAberto()) {
+        foco.pedir(focoDaAcao(ACAO_INICIAL));
+      }
+    }, duracao.trocaFoco);
+  };
 
   // --- Teclas: ☰, ← e Voltar ---
   const alternarColuna = useCallback(() => {
@@ -313,7 +340,10 @@ export function Inicio({navigation}: Props) {
   /** Leva o foco ao lugar dele: o menu, se aberto, ou a zona atual. */
   const recuperarFoco = useCallback(() => {
     if (menuAberto()) {
-      return foco.pedir(focoDaAcao(ACOES_CARTAO[0].id));
+      // Com o OK apertado quem leva o foco ao menu é a soltura.
+      return okPreso.current
+        ? undefined
+        : foco.pedir(focoDaAcao(ACAO_INICIAL));
     }
     switch (zona.current) {
       case 'nav':
@@ -331,6 +361,7 @@ export function Inicio({navigation}: Props) {
   useTeclasRemoto({
     telaAtiva: () => navigation.isFocused(),
     aoMenu: alternarColuna,
+    aoSoltarOk,
     // O painel entra pela direita: ← o dispensa, como o ☰ e o Voltar.
     aoEsquerda: () => {
       if (menuAberto()) {
@@ -464,21 +495,12 @@ export function Inicio({navigation}: Props) {
                   )}
                   {carga.fase === 'pronta' && (
                     <ContextoMenu.Provider value={itemMenu !== null}>
-                      <Carousel<Linha>
+                      <Linhas
                         key={`${aba.id}:${volta}`}
                         uniqueId={`linhas-${aba.id}`}
                         dataAdapter={adaptadorLinhas}
                         renderItem={renderLinha}
-                        orientation="vertical"
-                        containerStyle={estilos.carouselLinhas}
-                        initialStartIndex={memoria.posicao(aba.id)?.linha ?? 0}
-                        renderedItemsCount={listaLinhas.renderizadas}
-                        numOffsetItems={listaLinhas.deslocadas}
-                        selectionStrategy="anchored"
-                        itemStyle={ESTILO_LINHAS}
-                        animationDuration={{
-                          itemScrollDuration: duracao.passoLinha,
-                        }}
+                        inicial={memoria.posicao(aba.id)?.linha ?? 0}
                       />
                     </ContextoMenu.Provider>
                   )}
@@ -550,5 +572,4 @@ const estilos = StyleSheet.create({
     backgroundColor: cor.fundo,
   },
   linhas: {flex: 1, marginTop: geo.focoY},
-  carouselLinhas: {width: '100%', height: geo.tela.h - geo.focoY},
 });

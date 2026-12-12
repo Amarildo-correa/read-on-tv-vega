@@ -11,8 +11,6 @@ export interface AcoesCartao {
   abrir: (item: CartaoVisao) => void;
   /** OK segurado. */
   segurar: (item: CartaoVisao) => void;
-  /** OK solto, curto ou longo. */
-  soltar: () => void;
 }
 
 interface Props {
@@ -68,10 +66,7 @@ function CartaoBase({item, indice, acoes, onFocar, prioritaria}: Props) {
           press.apertar();
         }
       }}
-      onPressOut={() => {
-        press.soltar();
-        acoes.soltar();
-      }}
+      onPressOut={press.soltar}
       onFocus={() => {
         foco.aoReceber();
         onFocar(item, indice);

@@ -46,7 +46,9 @@ export type NomeIcone =
   | 'conta'
   | 'ler'
   | 'ocultar'
-  | 'voltar';
+  | 'voltar'
+  | 'topo'
+  | 'fechar';
 
 export interface BotaoTela {
   id: string;
@@ -73,7 +75,7 @@ export interface Destino {
 
 /** Ação do menu de contexto do cartão. */
 export interface AcaoCartao {
-  id: 'ler' | 'salvar' | 'ocultar';
+  id: 'topo' | 'ler' | 'salvar' | 'ocultar' | 'fechar';
   rotulo: string;
   icone: NomeIcone;
 }

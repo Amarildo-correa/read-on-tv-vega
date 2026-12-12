@@ -3,7 +3,7 @@ import {Animated, StyleSheet, Text, View} from 'react-native';
 import {TVFocusGuideView} from '@amazon-devices/react-native-kepler';
 import {BotaoFoco} from './BotaoFoco';
 import {useDeslize} from '../app/deslize';
-import {ACOES_CARTAO} from '../domain/catalogo';
+import {ACAO_INICIAL, ACOES_CARTAO} from '../domain/catalogo';
 import type {AcaoCartao} from '../domain/tipos';
 import {cor, fonte, geo, tipo} from '../theme/tokens';
 
@@ -22,9 +22,9 @@ interface Props {
 
 /**
  * Menu de contexto do cartão (OK segurado): painel de 480 que entra pela direita, com o
- * título da matéria e as ações em coluna (Ler, Salvar, Ocultar). O Vega não tem componente
+ * título da matéria e as ações em coluna (`ACOES_CARTAO`). O Vega não tem componente
  * de menu de contexto: é um painel de `View` por cima do palco, e o foco fica preso nele com
- * `TVFocusGuideView` (`trapFocus*`). Só é montado aberto; o foco inicial é a 1ª ação (Ler),
+ * `TVFocusGuideView` (`trapFocus*`). Só é montado aberto; o foco inicial é o Ler (`ACAO_INICIAL`),
  * e quem o leva até lá é o Início, quando o OK longo é solto. Até lá, com o OK ainda apertado,
  * o Ler já aparece com o desenho de foco. Fechar desliza de volta (`useDeslize`), já sem prender o
  * foco; o véu aparece e some junto.
@@ -59,13 +59,13 @@ export function MenuContexto({titulo, aberto, onAcao, onFechado}: Props) {
           trapFocusLeft={aberto}
           trapFocusRight={aberto}
           style={estilos.acoes}>
-          {ACOES_CARTAO.map((a, i) => (
+          {ACOES_CARTAO.map((a) => (
             <BotaoFoco
               key={a.id}
               foco={focoDaAcao(a.id)}
               icone={a.icone}
               rotulo={a.rotulo}
-              destacado={i === 0 && !focoChegou}
+              destacado={a.id === ACAO_INICIAL && !focoChegou}
               onFocus={() => setFocoChegou(true)}
               onPress={() => onAcao(a)}
               testID={`acao-${a.id}`}

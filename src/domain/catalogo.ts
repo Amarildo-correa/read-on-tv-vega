@@ -131,9 +131,14 @@ export const NAV: Destino[] = [
 
 export const NAV_INICIO = NAV.findIndex(n => n.id === 'inicio');
 
-/** Menu de contexto do cartão (OK segurado). Ler abre a matéria. */
+/** Menu de contexto do cartão (OK segurado). Topo volta as linhas ao começo e foca a aba. */
 export const ACOES_CARTAO: AcaoCartao[] = [
+  {id: 'topo', rotulo: 'Topo', icone: 'topo'},
   {id: 'ler', rotulo: 'Ler', icone: 'ler'},
   {id: 'salvar', rotulo: 'Salvar', icone: 'biblioteca'},
   {id: 'ocultar', rotulo: 'Ocultar', icone: 'ocultar'},
+  {id: 'fechar', rotulo: 'Fechar', icone: 'fechar'},
 ];
+
+/** Ação com o foco quando o menu abre. */
+export const ACAO_INICIAL: AcaoCartao['id'] = 'ler';
