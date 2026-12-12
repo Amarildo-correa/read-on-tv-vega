@@ -1,5 +1,6 @@
+import FastImage from '@amazon-devices/react-native-fast-image';
 import React, {createContext, memo, useContext, useEffect} from 'react';
-import {Animated, Image, Pressable, StyleSheet, Text, View} from 'react-native';
+import {Animated, Pressable, StyleSheet, Text, View} from 'react-native';
 import {useEscalaPress} from '../app/escalaPress';
 import {useFocavel} from '../app/foco';
 import type {CartaoVisao} from '../domain/tipos';
@@ -104,11 +105,11 @@ function CartaoBase({item, indice, acoes, onFocar}: Props) {
           ]}>
           <View style={estilos.foto}>
             {item.imagem !== '' && (
-              <Image
+              <FastImage
                 aria-hidden
                 source={{uri: item.imagem}}
                 style={estilos.imagem}
-                resizeMode="cover"
+                resizeMode={FastImage.resizeMode.cover}
               />
             )}
           </View>

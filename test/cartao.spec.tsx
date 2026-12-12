@@ -1,3 +1,4 @@
+import FastImage from '@amazon-devices/react-native-fast-image';
 import React from 'react';
 import {fireEvent, render} from '@testing-library/react-native';
 import {Cartao, ContextoMenu} from '../src/components/Cartao';
@@ -32,6 +33,21 @@ describe('Cartao', () => {
     expect(acoes.abrir).toHaveBeenCalledWith(item);
     expect(acoes.segurar).toHaveBeenCalledWith(item);
     expect(acoes.soltar).toHaveBeenCalledTimes(1);
+  });
+
+  it('mostra a foto da matéria com o FastImage', () => {
+    const uri = 'https://exemplo/foto.jpg';
+    const tela = render(
+      <Cartao
+        item={{...item, imagem: uri}}
+        indice={0}
+        acoes={{abrir: jest.fn(), segurar: jest.fn(), soltar: jest.fn()}}
+        onFocar={jest.fn()}
+      />,
+    );
+    const foto = tela.UNSAFE_getByType(FastImage);
+    expect(foto.props.source).toEqual({uri});
+    expect(foto.props.resizeMode).toBe(FastImage.resizeMode.cover);
   });
 
   it('perde o desenho de foco com o menu aberto', () => {

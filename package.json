@@ -19,6 +19,7 @@
     "release": "npm-run-all lint test build:app"
   },
   "dependencies": {
+    "@amazon-devices/react-native-fast-image": "~4.0.0",
     "@amazon-devices/react-native-kepler": "~4.0.1",
     "@amazon-devices/react-native-screens": "~3.0.9000000001",
     "@amazon-devices/react-native-svg": "~3.0.9000000001",
@@ -62,5 +63,10 @@
     "targets": [
       "tv"
     ]
+  },
+  "overrides": {
+    "react-native-tscodegen-types": {
+      "react-native": "$react-native"
+    }
   }
 }
