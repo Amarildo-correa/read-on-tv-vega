@@ -76,6 +76,8 @@ export interface Destino {
 /** Ação do menu de contexto do cartão. */
 export interface AcaoCartao {
   id: 'topo' | 'ler' | 'salvar' | 'ocultar' | 'fechar';
+  /** Onde fica no painel: em cima, no meio ou embaixo. */
+  grupo: 'topo' | 'meio' | 'base';
   rotulo: string;
   icone: NomeIcone;
 }

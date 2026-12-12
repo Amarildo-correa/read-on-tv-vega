@@ -21,6 +21,7 @@ export const cor = {
   tinta: '#EBEBEB', // estado ativado
   repouso: '#C4C4C4', // botões em repouso, apoio e título
   suave: '#B3B3B3', // aviso de erro
+  cinzaEscuro: '#7A7A7A', // título no menu de contexto
   roxo: '#9B87FF', // marca
   foco: '#F5C542', // EXCLUSIVO do foco do controle
   regua: '#525252', // régua sob as abas

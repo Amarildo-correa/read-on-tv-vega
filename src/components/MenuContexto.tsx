@@ -22,8 +22,8 @@ interface Props {
 
 /**
  * Menu de contexto do cartão (OK segurado): painel de 480 que entra pela direita, com o
- * título da matéria e as ações em coluna (`ACOES_CARTAO`). O Vega não tem componente
- * de menu de contexto: é um painel de `View` por cima do palco, e o foco fica preso nele com
+ * três blocos: `top` (Topo), `main` (título da matéria e as ações dela) e `bottom` (Fechar); as
+ * ações vêm de `ACOES_CARTAO`. O Vega não tem componente de menu de contexto: é um painel de `View` por cima do palco, e o foco fica preso nele com
  * `TVFocusGuideView` (`trapFocus*`). Só é montado aberto; o foco inicial é o Ler (`ACAO_INICIAL`),
  * e quem o leva até lá é o Início, quando o OK longo é solto. Até lá, com o OK ainda apertado,
  * o Ler já aparece com o desenho de foco. Fechar desliza de volta (`useDeslize`), já sem prender o
@@ -46,31 +46,39 @@ export function MenuContexto({titulo, aberto, onAcao, onFechado}: Props) {
     outputRange: [geo.menuContexto.w, 0],
   });
 
+  const botoes = (grupo: AcaoCartao['grupo']) =>
+    ACOES_CARTAO.filter((a) => a.grupo === grupo).map((a) => (
+      <BotaoFoco
+        key={a.id}
+        foco={focoDaAcao(a.id)}
+        icone={a.icone}
+        rotulo={a.rotulo}
+        claro
+        destacado={a.id === ACAO_INICIAL && !focoChegou}
+        onFocus={() => setFocoChegou(true)}
+        onPress={() => onAcao(a)}
+        testID={`acao-${a.id}`}
+      />
+    ));
+
   return (
     <View style={estilos.tela} pointerEvents="box-none">
       <Animated.View style={[estilos.veu, {opacity: entrada}]} />
       <Animated.View style={[estilos.painel, {transform: [{translateX}]}]}>
-        <Text style={estilos.titulo} numberOfLines={4}>
-          {titulo}
-        </Text>
         <TVFocusGuideView
           trapFocusUp={aberto}
           trapFocusDown={aberto}
           trapFocusLeft={aberto}
           trapFocusRight={aberto}
           style={estilos.acoes}>
-          {ACOES_CARTAO.map((a) => (
-            <BotaoFoco
-              key={a.id}
-              foco={focoDaAcao(a.id)}
-              icone={a.icone}
-              rotulo={a.rotulo}
-              destacado={a.id === ACAO_INICIAL && !focoChegou}
-              onFocus={() => setFocoChegou(true)}
-              onPress={() => onAcao(a)}
-              testID={`acao-${a.id}`}
-            />
-          ))}
+          <View style={estilos.top}>{botoes('topo')}</View>
+          <View style={estilos.main}>
+            <Text style={estilos.titulo} numberOfLines={4}>
+              {titulo}
+            </Text>
+            {botoes('meio')}
+          </View>
+          <View style={estilos.bottom}>{botoes('base')}</View>
         </TVFocusGuideView>
       </Animated.View>
     </View>
@@ -88,23 +96,36 @@ const estilos = StyleSheet.create({
     width: geo.menuContexto.w,
     backgroundColor: cor.painel,
   },
-  titulo: {
-    ...tipo.menuTitulo,
-    fontFamily: fonte.semi,
-    color: cor.tinta,
-    position: 'absolute',
-    left:
-      geo.navItem.padding +
-      geo.menuContexto.w -
-      geo.margemX -
-      geo.menuContexto.item.w,
-    top: geo.focoY,
-    width: geo.menuContexto.item.w + geo.navItem.padding,
-    includeFontPadding: false,
-  },
   acoes: {
     position: 'absolute',
     left: geo.menuContexto.w - geo.margemX - geo.menuContexto.item.w,
-    top: geo.menuContexto.topo,
+    right: 0,
+    top: 0,
+    bottom: 0,
+  },
+  top: {position: 'absolute', top: geo.margemY},
+  /**
+   * Termina no 3º botão, contado do 2º item da coluna de navegação: o título cresce para cima
+   * e os botões não mudam de lugar.
+   */
+  main: {
+    position: 'absolute',
+    top: 0,
+    height:
+      geo.menuContexto.topo +
+      geo.menuContexto.item.passo * 4 -
+      (geo.menuContexto.item.passo - geo.menuContexto.item.h),
+    justifyContent: 'flex-end',
+    // O mesmo passo entre botões da coluna de navegação.
+    rowGap: geo.menuContexto.item.passo - geo.menuContexto.item.h,
+  },
+  bottom: {position: 'absolute', bottom: geo.margemY},
+  titulo: {
+    ...tipo.menuTitulo,
+    fontFamily: fonte.semi,
+    color: cor.cinzaEscuro,
+    marginLeft: geo.navItem.padding,
+    width: geo.menuContexto.item.w + geo.navItem.padding,
+    includeFontPadding: false,
   },
 });

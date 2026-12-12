@@ -19,7 +19,7 @@ interface Props {
   rotulo: string;
   /** Destino atual / ativado: ícone sólido e cor `tinta`. */
   ativo?: boolean;
-  /** Zona em foco (ex.: coluna aberta): cor `tinta` sem trocar para o ícone sólido. */
+  /** Zona em foco (coluna aberta, menu de contexto): cor `tinta` sem trocar para o ícone sólido. */
   claro?: boolean;
   /** Mostra o rótulo (a coluna aberta, o menu de contexto, os botões de tela). */
   comRotulo?: boolean;
@@ -72,23 +72,26 @@ export function BotaoFoco({
           comRotulo ? estilos.comRotulo : estilos.soIcone,
           botao.estilo,
         ]}>
-        <Icone
-          nome={icone}
-          tamanho={geo.navItem.icone}
-          cor={corAtual}
-          solido={ativo || emFoco}
-        />
-        {comRotulo ? (
-          <Text style={[estilos.rotulo, {color: corAtual}]} numberOfLines={1}>
-            {rotulo}
-          </Text>
-        ) : null}
-        <View
-          style={[
-            estilos.traco,
-            {backgroundColor: corDoTraco(emFoco, ativo)},
-          ]}
-        />
+        {/* Do ícone ao fim do rótulo: é a largura do traço. */}
+        <View style={estilos.conteudo}>
+          <Icone
+            nome={icone}
+            tamanho={geo.navItem.icone}
+            cor={corAtual}
+            solido={ativo || emFoco}
+          />
+          {comRotulo ? (
+            <Text style={[estilos.rotulo, {color: corAtual}]} numberOfLines={1}>
+              {rotulo}
+            </Text>
+          ) : null}
+          <View
+            style={[
+              estilos.traco,
+              {backgroundColor: corDoTraco(emFoco, ativo)},
+            ]}
+          />
+        </View>
       </Animated.View>
     </Pressable>
   );
@@ -101,6 +104,7 @@ const estilos = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
+  conteudo: {alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center'},
   comRotulo: {minWidth: geo.navItem.w},
   soIcone: {width: geo.navItem.h},
   rotulo: {
@@ -111,8 +115,8 @@ const estilos = StyleSheet.create({
   },
   traco: {
     position: 'absolute',
-    left: geo.navItem.padding,
-    right: geo.navItem.padding,
+    left: 0,
+    right: 0,
     bottom: geo.navItem.vao / 2,
     height: geo.traco,
   },
