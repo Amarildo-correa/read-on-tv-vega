@@ -48,5 +48,10 @@ const estilos = StyleSheet.create({
     top: geo.margemY,
     includeFontPadding: false,
   },
-  botoes: {position: 'absolute', left: 0, top: geo.focoY},
+  botoes: {
+    position: 'absolute',
+    left: 0,
+    top: geo.focoY,
+    rowGap: geo.tela_destino.passo - geo.navItem.h,
+  },
 });

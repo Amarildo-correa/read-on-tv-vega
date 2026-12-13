@@ -25,7 +25,7 @@ interface Props {
 export const focoDoDestino = (indice: number): string =>
   `nav:${NAV[indice].id}`;
 
-/** Posição de cada item: grupo do meio a partir de y=348, base de y=858, passo 84. */
+/** Posição de cada item: grupo do meio a partir de y=324, base de y=846, passo 90. */
 const POSICOES = (() => {
   let meio = 0;
   let base = 0;

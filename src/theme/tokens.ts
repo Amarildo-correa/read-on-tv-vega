@@ -77,11 +77,11 @@ export const geo = {
   traco: u(6),
   aba: {altura: u(67), padding: u(28), vao: u(12)},
   regua: u(2),
-  navItem: {w: u(320), h: u(84), padding: u(20), icone: u(36), vaoIcone: u(24), vao: u(12)},
-  menuContexto: {w: u(480), item: {w: u(320), h: u(84), passo: u(84)}, topo: u(348)},
+  navItem: {w: u(320), h: u(84), padding: u(20), icone: u(48), vaoIcone: u(24), vao: u(12)},
+  menuContexto: {w: u(480), item: {w: u(320), h: u(84), passo: u(90)}, topo: u(324)},
   /** Topo do 2º grupo da coluna (Configurações, Conta). */
-  navBase: u(858),
-  tela_destino: {tituloX: u(28), passo: u(84)},
+  navBase: u(846),
+  tela_destino: {tituloX: u(28), passo: u(90)},
   recado: {margem: u(96), padX: u(32), padY: u(20)},
   cabecalho: u(110),
 } as const;
