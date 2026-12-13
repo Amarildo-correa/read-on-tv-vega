@@ -4,6 +4,7 @@ import {useTVEventHandler} from '@amazon-devices/react-native-kepler';
 // eslint-disable-next-line @amazon-devices/kepler/api-privileges-check
 import {AudioManager} from '@amazon-devices/keplerscript-audio-lib';
 import {ControleFoco} from '../src/app/foco';
+import {lerAjusteDeSons} from '../src/app/sons';
 import {useTeclasRemoto} from '../src/app/teclas';
 import {duracao} from '../src/theme/tokens';
 
@@ -34,6 +35,7 @@ beforeEach(() => {
   // Cada teste começa longe do anterior, fora da janela de repetição do som.
   jest.advanceTimersByTime(1000);
   tocados.mockClear();
+  lerAjusteDeSons();
 });
 afterEach(() => jest.useRealTimers());
 
@@ -64,6 +66,7 @@ describe('som de borda', () => {
     (
       AudioManager.areSystemSoundsEnabledAsync as jest.Mock
     ).mockResolvedValueOnce(false);
+    lerAjusteDeSons();
     const {tecla} = montar();
     tecla('up', APERTA);
     tecla('up', SOLTA);

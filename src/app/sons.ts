@@ -22,18 +22,23 @@ const DEDUPE_MS = 120;
 
 const ultimo: Partial<Record<Som, number>> = {};
 
+/** Vale enquanto o app estiver aberto; até a leitura, ou se ela falhar, o som é pedido. */
+let ligados: Promise<boolean> = Promise.resolve(true);
+
+/** Chamada na abertura do app. */
+export function lerAjusteDeSons() {
+  ligados = AudioManager.areSystemSoundsEnabledAsync().catch(() => true);
+}
+
 export function tocar(som: Som) {
   const agora = Date.now();
   if (agora - (ultimo[som] ?? 0) < DEDUPE_MS) {
     return;
   }
   ultimo[som] = agora;
-  // Consultado a cada som: a preferência pode mudar com o app aberto. Se a consulta falhar, o
-  // pedido segue, e quem recusa é o serviço de áudio.
-  AudioManager.areSystemSoundsEnabledAsync()
-    .catch(() => true)
-    .then((ligados) =>
-      ligados ? AudioManager.playSystemSoundAsync(SONS[som]) : undefined,
+  ligados
+    .then((sim) =>
+      sim ? AudioManager.playSystemSoundAsync(SONS[som]) : undefined,
     )
     // Sem som a navegação segue igual: a falha não tem o que tratar.
     .catch(() => {});
