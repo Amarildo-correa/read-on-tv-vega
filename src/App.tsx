@@ -1,10 +1,14 @@
-import React from 'react';
+import React, {useEffect} from 'react';
+import {
+  useHideSplashScreenCallback,
+  usePreventHideSplashScreen,
+} from '@amazon-devices/react-native-kepler';
 import {enableFreeze, enableScreens} from '@amazon-devices/react-native-screens';
 import {NavigationContainer} from '@amazon-devices/react-navigation__native';
 import {createStackNavigator} from '@amazon-devices/react-navigation__stack';
 import {Inicio} from './screens/Inicio';
 import {Materia} from './screens/Materia';
-import {cor} from './theme/tokens';
+import {cor, duracao} from './theme/tokens';
 
 enableScreens();
 enableFreeze();
@@ -21,7 +25,19 @@ const Pilha = createStackNavigator<PilhaRaiz>();
  * fica montado quando a Matéria abre. A pilha não restaura o foco: quem o devolve ao cartão
  * é o próprio Início.
  */
-export const App = () => (
+export const App = () => {
+  // Sem segurar a splash nativa, o Vega a esconde no 1º quadro do app, antes de a imagem
+  // aparecer. O app carrega por baixo enquanto ela está na tela.
+  usePreventHideSplashScreen();
+  const esconderAbertura = useHideSplashScreenCallback();
+
+  useEffect(() => {
+    const espera = setTimeout(esconderAbertura, duracao.abertura);
+    return () => clearTimeout(espera);
+    // Só na montagem: esconder duas vezes gera erro no log.
+  }, []);
+
+  return (
   <NavigationContainer>
     <Pilha.Navigator
       initialRouteName="Inicio"
@@ -35,4 +51,5 @@ export const App = () => (
       <Pilha.Screen name="Materia" component={Materia} />
     </Pilha.Navigator>
   </NavigationContainer>
-);
+  );
+};

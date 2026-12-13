@@ -87,6 +87,8 @@ export const geo = {
 } as const;
 
 export const duracao = {
+  /** Tempo mínimo da splash nativa (`assets/raw/SplashScreenImages.zip`) na tela. */
+  abertura: 2000,
   coluna: 280,
   pisca: 150,
   /** Deslize das listas: um passo, em segundos (a unidade do Carousel). */
