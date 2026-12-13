@@ -1,4 +1,4 @@
-import React, {useEffect} from 'react';
+import React, {useEffect, useRef} from 'react';
 import {
   useHideSplashScreenCallback,
   usePreventHideSplashScreen,
@@ -29,13 +29,13 @@ export const App = () => {
   // Sem segurar a splash nativa, o Vega a esconde no 1º quadro do app, antes de a imagem
   // aparecer. O app carrega por baixo enquanto ela está na tela.
   usePreventHideSplashScreen();
-  const esconderAbertura = useHideSplashScreenCallback();
+  // Guardado na ref para o efeito rodar só na montagem: esconder duas vezes gera erro no log.
+  const esconderAbertura = useRef(useHideSplashScreenCallback()).current;
 
   useEffect(() => {
     const espera = setTimeout(esconderAbertura, duracao.abertura);
     return () => clearTimeout(espera);
-    // Só na montagem: esconder duas vezes gera erro no log.
-  }, []);
+  }, [esconderAbertura]);
 
   return (
   <NavigationContainer>
