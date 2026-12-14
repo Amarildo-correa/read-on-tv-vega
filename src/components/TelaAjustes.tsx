@@ -14,6 +14,7 @@ import {ContextoFoco} from '../app/foco';
 import {usePisca} from '../app/pisca';
 import {valorDe, type MemoriaAjustes} from '../domain/ajustes';
 import type {Ajuste} from '../domain/tipos';
+import {gravarEscolhas} from '../services/preferencias';
 import {cor, duracao, fonte, geo, tipo} from '../theme/tokens';
 
 /** Ids no controle de foco. */
@@ -65,13 +66,14 @@ interface PropsOpcao {
   onEscolher: (ajuste: string, opcao: string) => void;
 }
 
-/** Sem visual de ativo: a marcada se distingue só pelo check. */
+/** Em repouso todas em `tinta`, sem traço: a marcada se distingue só pelo check. */
 const Opcao = memo(function OpcaoLista(p: PropsOpcao) {
   return (
     <BotaoFoco
       foco={focoDaOpcao(p.ajuste, p.id)}
       rotulo={p.rotulo}
       marcado={p.marcada}
+      claro
       onFocus={p.onFocar}
       onPress={() => p.onEscolher(p.ajuste, p.id)}
       testID={`opcao-${p.id}`}
@@ -91,7 +93,8 @@ interface Props {
  * Configurações em duas colunas: os ajustes à esquerda e, à direita, o título, a explicação
  * e as opções do ajuste focado. Como nas abas, focar já escolhe o que se vê, o conteúdo só
  * monta quando o foco assenta, e entra piscando. OK ou → levam à opção marcada; ← e Voltar
- * voltam. O estado fica aqui, para o Início não redesenhar.
+ * voltam. O estado fica aqui, para o Início não redesenhar. O ajuste escolhido fica sempre
+ * ativado; sair para outro destino o devolve ao primeiro.
  */
 export function TelaAjustes({titulo, ajustes, memoria, onFocar}: Props) {
   const foco = useContext(ContextoFoco);
@@ -105,6 +108,23 @@ export function TelaAjustes({titulo, ajustes, memoria, onFocar}: Props) {
   const pisca = usePisca(ajuste.id);
   const guiaLista = useDestino(focoDoAjuste(ajustes[vista].id));
   const guiaOpcoes = useDestino(focoDaOpcao(ajuste.id, marcada));
+
+  // Tela aberta antes de a leitura das escolhas salvas terminar.
+  useEffect(() => {
+    let montada = true;
+    const vistas = memoria.escolhas;
+    memoria.pronta.then(() => {
+      if (montada && memoria.escolhas !== vistas) {
+        setEscolhas(memoria.escolhas);
+      }
+    });
+    return () => {
+      montada = false;
+    };
+  }, [memoria]);
+
+  // Sair de Configurações desmonta a tela: a posição não é guardada.
+  useEffect(() => () => memoria.recomecar(), [memoria]);
 
   const focarMarcada = useCallback(
     (indice: number) => {
@@ -145,6 +165,8 @@ export function TelaAjustes({titulo, ajustes, memoria, onFocar}: Props) {
     (id: string, opcao: string) => {
       memoria.escolhas = {...memoria.escolhas, [id]: opcao};
       setEscolhas(memoria.escolhas);
+      // Depois da leitura, para não apagar o que ainda não entrou na memória.
+      memoria.pronta.then(() => gravarEscolhas(memoria.escolhas));
     },
     [memoria],
   );
@@ -256,7 +278,8 @@ const estilos = StyleSheet.create({
   },
   opcoes: {
     marginTop: geo.ajustes.vaoOpcoes,
-    alignItems: 'flex-start',
-    rowGap: vaoBotoes,
+    // Da largura da maior opção; as outras esticam até ela.
+    alignSelf: 'flex-start',
+    rowGap: geo.ajustes.entreOpcoes,
   },
 });

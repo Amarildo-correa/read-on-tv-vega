@@ -90,8 +90,9 @@ export const geo = {
     conteudo: u(760),
     vaoApoio: u(16),
     vaoOpcoes: u(64),
-    /** Largura de uma opção: do rótulo ao fim do check. */
-    opcao: u(448),
+    /** Do maior rótulo do grupo ao check. */
+    vaoCheck: u(32),
+    entreOpcoes: u(24),
   },
   recado: {margem: u(96), padX: u(32), padY: u(20)},
   cabecalho: u(110),

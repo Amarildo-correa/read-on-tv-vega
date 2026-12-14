@@ -6,6 +6,7 @@
     "^@amazon-devices/react-native-kepler$": "<rootDir>/test/__mocks__/react-native-kepler.js",
     "^@amazon-devices/foco-nativo$": "<rootDir>/test/__mocks__/foco-nativo.js",
     "^@amazon-devices/react-native-fast-image$": "<rootDir>/test/__mocks__/react-native-fast-image.js",
+    "^@react-native-async-storage/async-storage$": "<rootDir>/test/__mocks__/async-storage.js",
     "^@amazon-devices/react-native-svg$": "<rootDir>/test/__mocks__/react-native-svg.js",
     "^~/(.*)$": "<rootDir>/src/$1"
   },

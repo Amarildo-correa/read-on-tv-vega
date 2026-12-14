@@ -69,6 +69,24 @@ export function BotaoFoco({
   /** Do ícone ao fim do rótulo: é a largura do traço. */
   const desenhar = (emFoco: boolean) => {
     const corAtual = corDoEstado(emFoco, ativo || claro);
+    const texto = comRotulo ? (
+      <Text
+        style={[
+          estilos.rotulo,
+          icone ? estilos.aposIcone : null,
+          {color: corAtual},
+        ]}
+        numberOfLines={1}>
+        {rotulo}
+      </Text>
+    ) : null;
+    const traco = (
+      <View
+        style={[estilos.traco, {backgroundColor: corDoTraco(emFoco, ativo)}]}
+      />
+    );
+    // Opção sem a marca: o traço é do tamanho do rótulo, não da largura do grupo.
+    const soRotulo = marcado === false;
     return (
       <>
         {icone ? (
@@ -79,25 +97,23 @@ export function BotaoFoco({
             solido={ativo || emFoco}
           />
         ) : null}
-        {comRotulo ? (
-          <Text
-            style={[
-              estilos.rotulo,
-              icone ? estilos.aposIcone : null,
-              {color: corAtual},
-            ]}
-            numberOfLines={1}>
-            {rotulo}
-          </Text>
-        ) : null}
-        {marcado ? (
-          <View style={estilos.check}>
-            <Icone nome="check" tamanho={geo.navItem.icone} cor={corAtual} />
+        {soRotulo ? (
+          <View style={estilos.soRotulo}>
+            {texto}
+            {traco}
           </View>
-        ) : null}
-        <View
-          style={[estilos.traco, {backgroundColor: corDoTraco(emFoco, ativo)}]}
-        />
+        ) : (
+          texto
+        )}
+        {marcado === undefined ? null : (
+          // O lugar existe também sem a marca: o check fica na mesma posição no grupo.
+          <View style={estilos.check}>
+            {marcado ? (
+              <Icone nome="check" tamanho={geo.navItem.icone} cor={corAtual} />
+            ) : null}
+          </View>
+        )}
+        {soRotulo ? null : traco}
       </>
     );
   };
@@ -117,15 +133,15 @@ export function BotaoFoco({
           !comRotulo ? estilos.soIcone : icone ? estilos.comRotulo : null,
           botao.estilo,
         ]}>
-        <View style={estilos.camadas}>
+        <View
+          style={[
+            estilos.camadas,
+            marcado === undefined ? null : estilos.larguraDoGrupo,
+          ]}>
           <Camadas
             destaque={botao.destaque}
             repouso={botao.repouso}
-            // Opções têm a mesma largura: o traço vai até onde fica o check.
-            estilo={[
-              estilos.conteudo,
-              marcado === undefined ? null : estilos.opcao,
-            ]}
+            estilo={estilos.conteudo}
             desenhar={desenhar}
           />
         </View>
@@ -151,8 +167,14 @@ const estilos = StyleSheet.create({
     includeFontPadding: false,
   },
   aposIcone: {marginLeft: geo.navItem.vaoIcone},
-  opcao: {width: geo.ajustes.opcao},
-  check: {position: 'absolute', right: 0},
+  /** A opção estica até a maior do grupo, e o check e o traço vão até o fim dela. */
+  larguraDoGrupo: {flexGrow: 1},
+  soRotulo: {alignSelf: 'stretch', justifyContent: 'center'},
+  check: {
+    marginLeft: 'auto',
+    paddingLeft: geo.ajustes.vaoCheck,
+    width: geo.navItem.icone + geo.ajustes.vaoCheck,
+  },
   traco: {
     position: 'absolute',
     left: 0,

@@ -30,7 +30,8 @@
     "@amazon-devices/vega-carousel": "~1.0.1",
     "react": "19.2.0",
     "react-native": "0.83.0",
-    "recyclerlistview": "4.2.1"
+    "recyclerlistview": "4.2.1",
+    "@react-native-async-storage/async-storage": "npm:@amazon-devices/react-native-async-storage__async-storage@~2.1.0"
   },
   "engines": {
     "node": ">=20"
@@ -69,6 +70,7 @@
   "overrides": {
     "react-native-tscodegen-types": {
       "react-native": "$react-native"
-    }
+    },
+    "@react-native-async-storage/async-storage": "npm:@amazon-devices/react-native-async-storage__async-storage@~2.1.0"
   }
 }

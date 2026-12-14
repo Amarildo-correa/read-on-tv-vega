@@ -1,10 +1,17 @@
 import React from 'react';
 import {DeviceEventEmitter} from 'react-native';
 import {act, fireEvent, render} from '@testing-library/react-native';
+import {BotaoFoco} from '../src/components/BotaoFoco';
 import {TelaAjustes} from '../src/components/TelaAjustes';
 import {EVENTO_FOCO} from '../src/app/foco';
-import {MemoriaAjustes} from '../src/domain/ajustes';
+import {MemoriaAjustes, valorDe} from '../src/domain/ajustes';
 import {AJUSTES} from '../src/domain/catalogo';
+import {
+  CHAVE_AJUSTES,
+  gravarEscolhas,
+  lerEscolhas,
+} from '../src/services/preferencias';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import {duracao} from '../src/theme/tokens';
 
 const [som, , tema] = AJUSTES;
@@ -51,6 +58,21 @@ describe('Configurações', () => {
     handle.mockRestore();
   });
 
+  it('o ajuste escolhido fica ativado, e sair da tela volta ao primeiro', () => {
+    const memoria = new MemoriaAjustes();
+    memoria.ultimo = 2;
+    const ativados = (tela: ReturnType<typeof montar>['tela']) =>
+      tela
+        .UNSAFE_getAllByType(BotaoFoco)
+        .slice(0, AJUSTES.length)
+        .map((b) => b.props.ativo);
+
+    const antes = montar(memoria).tela;
+    expect(ativados(antes)).toEqual([false, false, true, false]);
+    antes.unmount();
+    expect(ativados(montar(memoria).tela)).toEqual([true, false, false, false]);
+  });
+
   it('o OK marca a opção e a escolha sobrevive à troca de destino', () => {
     const {tela, memoria, marcada} = montar();
     expect(marcada('ligado')).toBe(true);
@@ -62,5 +84,28 @@ describe('Configurações', () => {
     expect(marcada('ligado')).toBe(false);
     tela.unmount();
     expect(montar(memoria).marcada('desligado')).toBe(true);
+  });
+
+  it('grava a escolha no aparelho e a lê na abertura seguinte', async () => {
+    await AsyncStorage.clear();
+    const {tela} = montar();
+    fireEvent.press(tela.getByTestId('opcao-desligado'));
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(duracao.confirmar);
+    });
+
+    const memoria = new MemoriaAjustes();
+    memoria.carregar(lerEscolhas());
+    await memoria.pronta;
+    expect(memoria.escolhas).toEqual({som: 'desligado'});
+  });
+
+  it('usa o padrão quando o salvo não serve', async () => {
+    await AsyncStorage.setItem(CHAVE_AJUSTES, 'isto não é JSON');
+    expect(await lerEscolhas()).toEqual({});
+    await gravarEscolhas({tema: 'sepia'});
+    const memoria = new MemoriaAjustes();
+    memoria.escolhas = await lerEscolhas();
+    expect(valorDe(tema, memoria.escolhas)).toBe('escuro');
   });
 });

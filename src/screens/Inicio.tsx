@@ -38,6 +38,7 @@ import {
   NAV_INICIO,
 } from '../domain/catalogo';
 import {MemoriaAjustes} from '../domain/ajustes';
+import {lerEscolhas} from '../services/preferencias';
 import {fotosAdiante} from '../domain/antecipacao';
 import {montarLinhas, paraCartao} from '../domain/materias';
 import {MemoriaPosicao} from '../domain/memoria';
@@ -97,6 +98,9 @@ export function Inicio({navigation}: Props) {
   const foco = useControleFoco();
   const memoria = useRef(new MemoriaPosicao()).current;
   const memoriaAjustes = useRef(new MemoriaAjustes()).current;
+  useEffect(() => {
+    memoriaAjustes.carregar(lerEscolhas());
+  }, [memoriaAjustes]);
   const zona = useRef<Zona>('conteudo');
   const guiaColuna = useRef<React.ComponentRef<typeof TVFocusGuideView>>(null);
   const palco = useRef<React.ComponentRef<typeof TVFocusGuideView>>(null);
