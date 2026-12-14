@@ -1,4 +1,5 @@
 #include "Sons.h"
+#include "Timbres.h"
 
 #include <Kepler/turbomodule/TMLog.h>
 #include <apmf/process.h>
@@ -8,29 +9,23 @@
 #include <array>
 #include <atomic>
 #include <chrono>
-#include <cmath>
 #include <condition_variable>
 #include <cstdint>
-#include <cstdio>
-#include <initializer_list>
 #include <mutex>
 #include <optional>
 #include <stdexcept>
 #include <string>
 #include <thread>
-#include <vector>
 
 namespace audio = apmf::iface::com::amazon::kepler::audio;
 
 namespace myTM {
 namespace {
-constexpr int kRate = 48000;
-constexpr int kSons = 5;
 // Tocadores por som, usados em rodízio. stop() e play() seguidos no mesmo tocador derrubam o
 // app (SIGSEGV na biblioteca: o stream interno é retomado depois de destruído, visto no VVD
 // segurando o direcional). Por isso nenhum tocador é parado: cada tecla usa o que está livre.
 constexpr int kTocadores = 4;
-// Um tocador só volta a tocar depois disto: o som (até 100 ms) e o desmonte do stream interno.
+// Um tocador só volta a tocar depois disto: o som (até 120 ms) e o desmonte do stream interno.
 constexpr int64_t kOcupadoMs = 300;
 // O Vega entrega alguns eventos duas vezes.
 constexpr int64_t kRepetidoMs = 120;
@@ -43,68 +38,6 @@ int64_t agoraMs() {
 }
 
 std::atomic<int64_t> gMudoAte{0};
-
-struct Nota {
-    int hz;
-    int ms;
-};
-
-// Notas senoidais em sequência, cada uma com rampa de 4 ms (sem estalo): PCM 16 bits mono.
-std::vector<int16_t> gerar(std::initializer_list<Nota> notas) {
-    constexpr int rampa = kRate * 4 / 1000;
-    std::vector<int16_t> pcm;
-    for (auto const& nota : notas) {
-        int const total = kRate * nota.ms / 1000;
-        for (int i = 0; i < total; i++) {
-            double env = 1.0;
-            if (i < rampa) env = double(i) / rampa;
-            else if (i >= total - rampa) env = double(total - i) / rampa;
-            pcm.push_back(static_cast<int16_t>(std::sin(2.0 * M_PI * nota.hz * i / kRate) * env * 0.3 * 32767));
-        }
-    }
-    return pcm;
-}
-
-// Na ordem de `Som`. No máximo 100 ms cada.
-std::array<std::vector<int16_t>, kSons> gerarTodos() {
-    return {
-        gerar({{1400, 60}}),                       // direcional: toque agudo
-        gerar({{880, 40}, {1320, 60}}),            // OK: duas notas subindo
-        gerar({{700, 40}, {466, 60}}),             // Voltar: duas notas descendo
-        gerar({{988, 30}, {740, 30}, {988, 40}}),  // Menu: três notas, vai e volta
-        gerar({{220, 80}}),                        // borda: um toque grave
-    };
-}
-
-void escrever32(std::FILE* f, uint32_t v) {
-    uint8_t const b[4] = {uint8_t(v), uint8_t(v >> 8), uint8_t(v >> 16), uint8_t(v >> 24)};
-    std::fwrite(b, 1, 4, f);
-}
-void escrever16(std::FILE* f, uint16_t v) {
-    uint8_t const b[2] = {uint8_t(v), uint8_t(v >> 8)};
-    std::fwrite(b, 1, 2, f);
-}
-
-// O ISoundPlayer toca arquivo: grava o PCM como WAV (48 kHz, mono, 16 bits).
-void gravarWav(std::string const& caminho, std::vector<int16_t> const& pcm) {
-    std::FILE* f = std::fopen(caminho.c_str(), "wb");
-    if (!f) throw std::runtime_error("não grava " + caminho);
-    uint32_t const dados = static_cast<uint32_t>(pcm.size() * 2);
-    std::fwrite("RIFF", 1, 4, f);
-    escrever32(f, 36 + dados);
-    std::fwrite("WAVEfmt ", 1, 8, f);
-    escrever32(f, 16);
-    escrever16(f, 1);  // PCM
-    escrever16(f, 1);  // mono
-    escrever32(f, kRate);
-    escrever32(f, kRate * 2);
-    escrever16(f, 2);
-    escrever16(f, 16);
-    std::fwrite("data", 1, 4, f);
-    escrever32(f, dados);
-    for (int16_t s : pcm) escrever16(f, static_cast<uint16_t>(s));
-    std::fclose(f);
-}
 
 // Thread própria: cria os tocadores e chama o play() fora da UI.
 class Tocador {
