@@ -15,7 +15,8 @@ export async function lerEscolhas(): Promise<Escolhas> {
     return dados !== null && typeof dados === 'object'
       ? (dados as Escolhas)
       : {};
-  } catch {
+  } catch (erro) {
+    console.warn('preferências: falha ao ler', erro);
     return {};
   }
 }
@@ -23,7 +24,8 @@ export async function lerEscolhas(): Promise<Escolhas> {
 export async function gravarEscolhas(escolhas: Escolhas): Promise<void> {
   try {
     await AsyncStorage.setItem(CHAVE_AJUSTES, JSON.stringify(escolhas));
-  } catch {
+  } catch (erro) {
     // Fica só na memória.
+    console.warn('preferências: falha ao gravar', erro);
   }
 }
