@@ -92,9 +92,9 @@ export const duracao = {
   coluna: 280,
   pisca: 150,
   /** Deslize das listas: um passo, em segundos (a unidade do Carousel). */
-  passoCartao: 0.2,
+  passoCartao: 0.3,
   passoLinha: 0.3,
-  passoAba: 0.18,
+  passoAba: 0.3,
   /** Folga, em ms, para saber se o foco saiu da zona ou só foi para o item ao lado. */
   trocaFoco: 60,
   /** Depois de o app pedir o foco, a chegada dele não soa. */

@@ -26,6 +26,12 @@ namespace myTM {
 namespace {
 constexpr int kRate = 48000;
 constexpr int kSons = 5;
+// Tocadores por som, usados em rodízio. stop() e play() seguidos no mesmo tocador derrubam o
+// app (SIGSEGV na biblioteca: o stream interno é retomado depois de destruído, visto no VVD
+// segurando o direcional). Por isso nenhum tocador é parado: cada tecla usa o que está livre.
+constexpr int kTocadores = 4;
+// Um tocador só volta a tocar depois disto: o som (até 100 ms) e o desmonte do stream interno.
+constexpr int64_t kOcupadoMs = 300;
 // O Vega entrega alguns eventos duas vezes.
 constexpr int64_t kRepetidoMs = 120;
 // O Voltar é consultado mais de uma vez por aperto.
@@ -114,7 +120,8 @@ public:
 
 private:
     void rodar() {
-        std::array<apmf::detail::Ptr<audio::ISoundPlayer>, kSons> tocadores;
+        std::array<std::array<apmf::detail::Ptr<audio::ISoundPlayer>, kTocadores>, kSons> tocadores;
+        std::array<std::array<int64_t, kTocadores>, kSons> inicio{};  // quando cada um tocou
         try {
             auto componente = apmf::GetProcessObject()->tryGetComponent("/com.amazon.kepler.soundplayer");
             auto fabrica = componente ? componente.TryQueryInterface<audio::ISoundPlayerFactory>() : nullptr;
@@ -128,14 +135,13 @@ private:
             for (int i = 0; i < kSons; i++) {
                 auto const caminho = "/tmp/foconativo-" + std::to_string(i) + ".wav";
                 gravarWav(caminho, sons[i]);
-                tocadores[i] = fabrica->makeSoundPlayer(caminho, atributos);
+                for (auto& t : tocadores[i]) t = fabrica->makeSoundPlayer(caminho, atributos);
             }
             TMERROR("[FocoNativo] SoundPlayer pronto");
         } catch (std::exception const& e) {
             TMERROR(std::string("[FocoNativo] SoundPlayer: ") + e.what());
             return;
         }
-        std::optional<int> tocando;
         for (;;) {
             int som;
             {
@@ -145,11 +151,16 @@ private:
                 pendente_.reset();
             }
             try {
-                // Uma tecla nova corta o som atual; stop() também volta o som ao começo.
-                if (tocando) tocadores[*tocando]->stop();
-                if (tocando != som) tocadores[som]->stop();
-                tocadores[som]->play();
-                tocando = som;
+                // O que tocou há mais tempo; se nem ele terminou, esta tecla fica sem som.
+                auto& vezes = inicio[som];
+                int livre = 0;
+                for (int i = 1; i < kTocadores; i++) {
+                    if (vezes[i] < vezes[livre]) livre = i;
+                }
+                auto const agora = agoraMs();
+                if (agora - vezes[livre] < kOcupadoMs) continue;
+                vezes[livre] = agora;
+                tocadores[som][livre]->play();
             } catch (std::exception const& e) {
                 TMERROR(std::string("[FocoNativo] play: ") + e.what());
             }

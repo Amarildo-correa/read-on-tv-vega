@@ -51,7 +51,8 @@ npm run build:release                             # pacotes em build/<arquitetur
 - Interface (`src/FocoNativo.ts`): `ligar(tag, focoTag, repousoTag)` e `desligar` por focável; `forcar(tag, modo)` prende o desenho; `tocar(som)` e `silenciar(ms)`.
 - `FocoNativo.cpp` expõe os métodos, `Focaveis.cpp` escuta foco, teclas e Voltar, `Sons.cpp` gera os sons em memória (PCM 48 kHz), grava cada um como WAV em `/tmp` na abertura e os toca com `ISoundPlayer`.
 - **Áudio no Fire Stick:** use `ISoundPlayer`, não stream PCM. O Stick recusa stream com fila curta (`shared memory allocation failed`) e só aceita 16 × 2400 quadros (0,8 s), em que um som curto espera a fila encher e sai atrasado e embolado com os seguintes. O `ISoundPlayer` toca na hora (validado no Stick e no VVD em 2026-12-14).
-- **Threads:** os métodos voltam na hora; `IView` só na thread de UI (`postToUi`); o áudio tem thread própria, e um som novo interrompe o que está tocando.
+- **Threads:** os métodos voltam na hora; `IView` só na thread de UI (`postToUi`); o áudio tem thread própria.
+- **Nunca `stop()` + `play()` seguidos num `ISoundPlayer`:** o app cai com SIGSEGV dentro da biblioteca do sistema (visto no VVD segurando o direcional). `Sons.cpp` mantém 4 tocadores por som, em rodízio, e não para nenhum; um tocador só é reusado 300 ms depois.
 - **Montagem:** o Vega não avisa quando a view existe, e o pedido do JS pode chegar antes. `montar` tenta a cada 16 ms (até 120 vezes) as três views; `desligar` cancela o pendente.
 - **Foco para o JS:** `addFocusChangeListener` toma o lugar do `onFocus`/`onBlur` do React, então o módulo emite o evento `FocoNativo` no `DeviceEventEmitter`: o tag, positivo ao ganhar e negativo ao perder.
 - **Constantes IDL** (`AudioUsage::MEDIA` etc.) viram símbolo indefinido: o build passa e o app aborta ao abrir. Construa pela string e confira com `llvm-nm -DC --undefined-only` (nenhum `apmf::iface`).
