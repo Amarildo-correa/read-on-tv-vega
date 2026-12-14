@@ -1,13 +1,7 @@
 /**
  * Catálogo fixo do app: feeds, editorias, abas e destinos da coluna de navegação.
  */
-import type {
-  Aba,
-  AcaoCartao,
-  BotaoTela,
-  Destino,
-  SecaoAjustes,
-} from './tipos';
+import type {Aba, AcaoCartao, Ajuste, BotaoTela, Destino} from './tipos';
 
 /**
  * Feeds da Agência Brasil em ordem de prioridade: uma matéria que aparece em vários fica
@@ -54,22 +48,22 @@ export const ABA_TODAS = 'todas';
 const ABAS_ANTES = ['economia'];
 const ABAS_FIM = ['politica'];
 
-const abasEditoria: Aba[] = Object.keys(EDITORIAS).map(id => ({
+const abasEditoria: Aba[] = Object.keys(EDITORIAS).map((id) => ({
   id,
   rotulo: EDITORIAS[id],
 }));
 
 export const ABAS: Aba[] = [
-  ...abasEditoria.filter(a => ABAS_ANTES.indexOf(a.id) !== -1),
+  ...abasEditoria.filter((a) => ABAS_ANTES.indexOf(a.id) !== -1),
   {id: ABA_TODAS, rotulo: 'Últimas'},
   ...abasEditoria.filter(
-    a => ABAS_ANTES.indexOf(a.id) === -1 && ABAS_FIM.indexOf(a.id) === -1,
+    (a) => ABAS_ANTES.indexOf(a.id) === -1 && ABAS_FIM.indexOf(a.id) === -1,
   ),
-  ...abasEditoria.filter(a => ABAS_FIM.indexOf(a.id) !== -1),
+  ...abasEditoria.filter((a) => ABAS_FIM.indexOf(a.id) !== -1),
 ];
 
 /** "Últimas" é a aba inicial (a 2ª), não a 1ª. */
-export const ABA_INICIAL = ABAS.findIndex(a => a.id === ABA_TODAS);
+export const ABA_INICIAL = ABAS.findIndex((a) => a.id === ABA_TODAS);
 
 /** Matérias por linha (trilho). */
 export const POR_LINHA = 10;
@@ -83,55 +77,47 @@ const botao = (
 ): BotaoTela => ({id, rotulo, icone, aviso: AVISO_EM_DESENVOLVIMENTO});
 
 /** Configurações, na ordem da tela. Ajuste novo: uma entrada aqui. Ainda sem efeito no app. */
-export const SECOES_AJUSTES: SecaoAjustes[] = [
+export const AJUSTES: Ajuste[] = [
   {
-    titulo: 'Som e movimento',
-    ajustes: [
-      {
-        id: 'som',
-        rotulo: 'Som de navegação',
-        apoio: 'Estalos ao usar o controle',
-        icone: 'som',
-        opcoes: [
-          {id: 'ligado', rotulo: 'Ligado'},
-          {id: 'desligado', rotulo: 'Desligado'},
-        ],
-      },
-      {
-        id: 'animacoes',
-        rotulo: 'Animações',
-        apoio: 'Deslizes e transições entre telas',
-        icone: 'animacoes',
-        opcoes: [
-          {id: 'ligadas', rotulo: 'Ligadas'},
-          {id: 'desligadas', rotulo: 'Desligadas'},
-        ],
-      },
+    id: 'som',
+    rotulo: 'Som de navegação',
+    titulo: 'Tocar sons ao usar o controle?',
+    apoio:
+      'Um estalo a cada movimento do foco e um clique ao pressionar OK ou o menu.',
+    opcoes: [
+      {id: 'ligado', rotulo: 'Ligado'},
+      {id: 'desligado', rotulo: 'Desligado'},
     ],
   },
   {
-    titulo: 'Aparência',
-    ajustes: [
-      {
-        id: 'tema',
-        rotulo: 'Tema',
-        apoio: 'Cores do aplicativo',
-        icone: 'tema',
-        opcoes: [
-          {id: 'escuro', rotulo: 'Escuro'},
-          {id: 'claro', rotulo: 'Claro'},
-        ],
-      },
-      {
-        id: 'texto',
-        rotulo: 'Tamanho do texto',
-        apoio: 'Títulos dos cartões e matérias',
-        icone: 'texto',
-        opcoes: [
-          {id: 'padrao', rotulo: 'Padrão'},
-          {id: 'grande', rotulo: 'Grande'},
-        ],
-      },
+    id: 'animacoes',
+    rotulo: 'Animações',
+    titulo: 'Animar as mudanças de tela?',
+    apoio:
+      'Deslizes das listas e transições entre as telas. Sem elas, o conteúdo troca na hora.',
+    opcoes: [
+      {id: 'ligadas', rotulo: 'Ligadas'},
+      {id: 'desligadas', rotulo: 'Desligadas'},
+    ],
+  },
+  {
+    id: 'tema',
+    rotulo: 'Tema',
+    titulo: 'Qual tema usar nesta TV?',
+    apoio: 'Muda as cores do fundo e dos textos do aplicativo.',
+    opcoes: [
+      {id: 'escuro', rotulo: 'Escuro'},
+      {id: 'claro', rotulo: 'Claro'},
+    ],
+  },
+  {
+    id: 'texto',
+    rotulo: 'Tamanho do texto',
+    titulo: 'Qual tamanho de texto usar?',
+    apoio: 'Vale para os títulos dos cartões e para o texto das matérias.',
+    opcoes: [
+      {id: 'padrao', rotulo: 'Padrão'},
+      {id: 'grande', rotulo: 'Grande'},
     ],
   },
 ];
@@ -161,21 +147,27 @@ export const NAV: Destino[] = [
     rotulo: 'Biblioteca',
     grupo: 'meio',
     icone: 'biblioteca',
-    tela: {titulo: 'Biblioteca', botoes: [botao('salvos', 'Salvos', 'biblioteca')]},
+    tela: {
+      titulo: 'Biblioteca',
+      botoes: [botao('salvos', 'Salvos', 'biblioteca')],
+    },
   },
   {
     id: 'tempo',
     rotulo: 'Tempo',
     grupo: 'meio',
     icone: 'tempo',
-    tela: {titulo: 'Tempo', botoes: [botao('cidade', 'Escolher cidade', 'tempo')]},
+    tela: {
+      titulo: 'Tempo',
+      botoes: [botao('cidade', 'Escolher cidade', 'tempo')],
+    },
   },
   {
     id: 'config',
     rotulo: 'Configurações',
     grupo: 'base',
     icone: 'configuracoes',
-    tela: {titulo: 'Configurações', secoes: SECOES_AJUSTES},
+    tela: {titulo: 'Configurações', ajustes: AJUSTES},
   },
   {
     id: 'conta',
@@ -186,7 +178,7 @@ export const NAV: Destino[] = [
   },
 ];
 
-export const NAV_INICIO = NAV.findIndex(n => n.id === 'inicio');
+export const NAV_INICIO = NAV.findIndex((n) => n.id === 'inicio');
 
 /** Menu de contexto do cartão (OK segurado). Topo volta as linhas ao começo e foca a aba. */
 export const ACOES_CARTAO: AcaoCartao[] = [

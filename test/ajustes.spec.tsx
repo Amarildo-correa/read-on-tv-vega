@@ -1,70 +1,66 @@
 import React from 'react';
-import {
-  act,
-  fireEvent,
-  render,
-  renderHook,
-} from '@testing-library/react-native';
-import {useAjustes} from '../src/app/ajustes';
+import {DeviceEventEmitter} from 'react-native';
+import {act, fireEvent, render} from '@testing-library/react-native';
 import {TelaAjustes} from '../src/components/TelaAjustes';
-import {ajustesDe, valorDe} from '../src/domain/ajustes';
-import {SECOES_AJUSTES} from '../src/domain/catalogo';
+import {EVENTO_FOCO} from '../src/app/foco';
+import {MemoriaAjustes} from '../src/domain/ajustes';
+import {AJUSTES} from '../src/domain/catalogo';
 import {duracao} from '../src/theme/tokens';
 
-const [, , tema] = ajustesDe(SECOES_AJUSTES);
+const [som, , tema] = AJUSTES;
+
+function montar(memoria = new MemoriaAjustes()) {
+  const tela = render(
+    <TelaAjustes
+      titulo="Configurações"
+      ajustes={AJUSTES}
+      memoria={memoria}
+      onFocar={jest.fn()}
+    />,
+    {createNodeMock: () => ({})},
+  );
+  const marcada = (id: string) =>
+    tela.getByTestId(`opcao-${id}`).props.accessibilityState.checked;
+  return {tela, memoria, marcada};
+}
 
 describe('Configurações', () => {
-  it('mostra o valor de cada ajuste e abre pelo OK', () => {
-    jest.useFakeTimers();
-    const onAbrir = jest.fn();
-    const tela = render(
-      <TelaAjustes
-        titulo="Configurações"
-        secoes={SECOES_AJUSTES}
-        escolhas={{animacoes: 'desligadas'}}
-        onAbrir={onAbrir}
-        onFocar={jest.fn()}
-      />,
-    );
-    const rotulo = (id: string) =>
-      tela.getByTestId(`ajuste-${id}`).props.accessibilityLabel;
-    expect(rotulo('som')).toBe('Som de navegação: Ligado');
-    expect(rotulo('animacoes')).toBe('Animações: Desligadas');
-    expect(rotulo('tema')).toBe('Tema: Escuro');
-    fireEvent.press(tela.getByTestId('ajuste-tema'));
-    jest.advanceTimersByTime(duracao.confirmar);
-    expect(onAbrir).toHaveBeenCalledWith(tema);
-    jest.useRealTimers();
-  });
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
 
-  it('o painel abre na opção que vale e guarda a escolhida', () => {
-    const {result} = renderHook(() => useAjustes());
-    act(() => result.current.abrir(tema));
-    expect(result.current.noPainel()).toEqual({
-      ajuste: 'tema',
-      opcao: 'escuro',
-    });
+  it('troca a coluna da direita quando o foco assenta num ajuste', () => {
+    let tag = 100;
+    // No `react-native`, `findNodeHandle` é um getter do índice.
+    const handle = jest
+      .spyOn(require('react-native'), 'findNodeHandle', 'get')
+      .mockReturnValue(() => tag++);
+    const {tela, memoria} = montar();
+    expect(tela.getByText(som.titulo)).toBeTruthy();
+
+    // Cada focável pede 3 tags; os ajustes registram primeiro: o 3º é o 106.
     act(() => {
-      result.current.guardar('tema', 'claro');
-      result.current.fechar();
+      DeviceEventEmitter.emit(EVENTO_FOCO, 106);
     });
-    expect(result.current.noPainel()).toBeNull();
-    expect(valorDe(tema, result.current.escolhas)).toBe('claro');
+    expect(tela.queryByText(tema.titulo)).toBeNull();
+    act(() => {
+      jest.advanceTimersByTime(duracao.assentar);
+    });
+    expect(tela.getByText(tema.titulo)).toBeTruthy();
+    expect(tela.getByText(tema.apoio)).toBeTruthy();
+    expect(memoria.ultimo).toBe(2);
+    handle.mockRestore();
   });
 
-  it('o → só abre se o foco já estava no item quando foi apertado', () => {
-    jest.useFakeTimers();
-    jest.setSystemTime(1000);
-    const {result} = renderHook(() => useAjustes());
-    act(() => result.current.lembrar('tema'));
-    // O próprio → trouxe o foco: apertado antes de ele chegar.
-    act(() => result.current.abrirPelaDireita(SECOES_AJUSTES, 990));
-    expect(result.current.noPainel()).toBeNull();
-    act(() => result.current.abrirPelaDireita(SECOES_AJUSTES, 2000));
-    expect(result.current.noPainel()).toEqual({
-      ajuste: 'tema',
-      opcao: 'escuro',
+  it('o OK marca a opção e a escolha sobrevive à troca de destino', () => {
+    const {tela, memoria, marcada} = montar();
+    expect(marcada('ligado')).toBe(true);
+    fireEvent.press(tela.getByTestId('opcao-desligado'));
+    act(() => {
+      jest.advanceTimersByTime(duracao.confirmar);
     });
-    jest.useRealTimers();
+    expect(marcada('desligado')).toBe(true);
+    expect(marcada('ligado')).toBe(false);
+    tela.unmount();
+    expect(montar(memoria).marcada('desligado')).toBe(true);
   });
 });

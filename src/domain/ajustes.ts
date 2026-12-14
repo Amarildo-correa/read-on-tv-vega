@@ -1,5 +1,5 @@
-/** Valor de cada ajuste. O que não foi mexido fica no padrão. */
-import type {Ajuste, SecaoAjustes} from './tipos';
+/** Configurações: valores e posição, guardados enquanto o app está aberto. */
+import type {Ajuste} from './tipos';
 
 export type Escolhas = Record<string, string>;
 
@@ -7,5 +7,14 @@ export type Escolhas = Record<string, string>;
 export const valorDe = (ajuste: Ajuste, escolhas: Escolhas): string =>
   escolhas[ajuste.id] ?? ajuste.opcoes[0].id;
 
-export const ajustesDe = (secoes: SecaoAjustes[]): Ajuste[] =>
-  secoes.reduce<Ajuste[]>((todos, s) => todos.concat(s.ajustes), []);
+/**
+ * O que sobrevive à troca de destino, que desmonta a tela. Não é estado do React: quem muda
+ * a tela é ela mesma.
+ */
+export class MemoriaAjustes {
+  escolhas: Escolhas = {};
+  /** Índice do último ajuste focado. */
+  ultimo = 0;
+  /** O foco está na coluna das opções: o Voltar o devolve ao ajuste. */
+  naOpcao = false;
+}

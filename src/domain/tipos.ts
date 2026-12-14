@@ -49,11 +49,6 @@ export type NomeIcone =
   | 'voltar'
   | 'topo'
   | 'fechar'
-  | 'som'
-  | 'animacoes'
-  | 'tema'
-  | 'texto'
-  | 'avancar'
   | 'check';
 
 export interface BotaoTela {
@@ -67,23 +62,19 @@ export interface BotaoTela {
 /** Ajuste de Configurações: uma entre várias opções; a primeira é o padrão. */
 export interface Ajuste {
   id: string;
+  /** Nome na coluna da esquerda. */
   rotulo: string;
-  /** Explicação, na 2ª linha do item. */
+  /** Título e explicação na coluna da direita. */
+  titulo: string;
   apoio: string;
-  icone: NomeIcone;
   opcoes: {id: string; rotulo: string}[];
 }
 
-export interface SecaoAjustes {
-  titulo: string;
-  ajustes: Ajuste[];
-}
-
-/** Tela de um destino da coluna: título e botões em coluna, ou seções de ajustes. */
+/** Tela de um destino da coluna: título e botões em coluna, ou os ajustes em duas colunas. */
 export interface Tela {
   titulo: string;
   botoes?: BotaoTela[];
-  secoes?: SecaoAjustes[];
+  ajustes?: Ajuste[];
 }
 
 /** Destino da coluna de navegação. Sem `tela`, o conteúdo é o do Início. */

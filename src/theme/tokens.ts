@@ -25,6 +25,7 @@ export const cor = {
   roxo: '#9B87FF', // marca
   foco: '#F5C542', // EXCLUSIVO do foco do controle
   regua: '#525252', // régua sob as abas
+  divisoria: '#2A2A2A', // entre as colunas de Configurações
   painel: '#1F1F1F', // menu de contexto
   veu: 'rgba(0,0,0,0.6)', // escurece o palco atrás do menu de contexto
 } as const;
@@ -43,7 +44,6 @@ export const tipo = {
   aba: {fontSize: u(36), lineHeight: u(67)},
   nav: {fontSize: u(36), lineHeight: u(84)},
   menuTitulo: {fontSize: u(30), lineHeight: u(40)},
-  ajuste: {fontSize: u(36), lineHeight: u(44)},
   logo: {fontSize: u(86), letterSpacing: u(-1.72)},
   recado: {fontSize: u(28), lineHeight: u(36)},
   erro: {fontSize: u(36), lineHeight: u(48)},
@@ -83,18 +83,15 @@ export const geo = {
   /** Topo do 2º grupo da coluna (Configurações, Conta). */
   navBase: u(846),
   tela_destino: {tituloX: u(28), passo: u(90)},
-  /** Configurações: seções e item de duas linhas. */
+  /** Configurações: a coluna dos ajustes, a divisória e a das opções. */
   ajustes: {
-    largura: u(1120),
-    item: u(128),
-    padding: u(28),
-    vao: u(8),
-    /** Topo da explicação no item, e o espaço que ela ocupa sob o título. */
-    apoioY: u(76),
-    faixaApoio: u(38),
-    entreSecoes: u(40),
-    vaoIcone: u(32),
-    vaoControle: u(24),
+    lista: u(560),
+    recuo: u(96),
+    conteudo: u(760),
+    vaoApoio: u(16),
+    vaoOpcoes: u(64),
+    /** Largura de uma opção: do rótulo ao fim do check. */
+    opcao: u(448),
   },
   recado: {margem: u(96), padX: u(32), padY: u(20)},
   cabecalho: u(110),

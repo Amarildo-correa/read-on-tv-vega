@@ -9,14 +9,11 @@ const tocados = FocoNativo.tocar as jest.Mock;
 
 function montar() {
   const aoNavegar = jest.fn();
-  const aoDireita = jest.fn();
-  renderHook(() =>
-    useTeclasRemoto({telaAtiva: () => true, aoNavegar, aoDireita}),
-  );
+  renderHook(() => useTeclasRemoto({telaAtiva: () => true, aoNavegar}));
   const enviar = (useTVEventHandler as jest.Mock).mock.calls.at(-1)[0];
   const tecla = (eventType: string, eventKeyAction: number) =>
     enviar({eventType, eventKeyAction});
-  return {tecla, aoNavegar, aoDireita};
+  return {tecla, aoNavegar};
 }
 
 beforeEach(() => {
@@ -34,16 +31,5 @@ describe('direcional', () => {
     await jest.advanceTimersByTimeAsync(1000);
     expect(tocados).not.toHaveBeenCalled();
     expect(aoNavegar).toHaveBeenCalled();
-  });
-
-  it('entrega o → uma vez, com a hora do 1º aperto', () => {
-    const {tecla, aoDireita} = montar();
-    jest.setSystemTime(1000);
-    tecla('right', APERTA);
-    jest.setSystemTime(1200);
-    tecla('right', APERTA);
-    tecla('right', SOLTA);
-    tecla('right', SOLTA);
-    expect(aoDireita.mock.calls).toEqual([[1000]]);
   });
 });

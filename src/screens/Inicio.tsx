@@ -15,16 +15,15 @@ import {Erro, Esqueleto, FOCO_TENTAR} from '../components/EstadosCarga';
 import {Linhas} from '../components/Linhas';
 import {MenuContexto, focoDaAcao} from '../components/MenuContexto';
 import {Recado} from '../components/Recado';
-import {PainelEscolha, focoDaOpcao} from '../components/PainelEscolha';
 import {TelaAjustes, focoDoAjuste} from '../components/TelaAjustes';
 import {TelaDestino, focoDoBotao} from '../components/TelaDestino';
 import {Trilho} from '../components/Trilho';
 import {TrocaDeView} from '../components/TrocaDeView';
 import {criarAdaptador} from '../app/adaptador';
-import {useAjustes} from '../app/ajustes';
 import {criarAntecipador} from '../app/antecipacao';
 import {useColuna} from '../app/coluna';
 import {useEscolhaAdiada} from '../app/escolha';
+import {usePisca} from '../app/pisca';
 import {ContextoFoco, useControleFoco} from '../app/foco';
 import {useMaterias} from '../app/materias';
 import {useMenuContexto} from '../app/menuContexto';
@@ -38,7 +37,7 @@ import {
   NAV,
   NAV_INICIO,
 } from '../domain/catalogo';
-import {valorDe} from '../domain/ajustes';
+import {MemoriaAjustes} from '../domain/ajustes';
 import {fotosAdiante} from '../domain/antecipacao';
 import {montarLinhas, paraCartao} from '../domain/materias';
 import {MemoriaPosicao} from '../domain/memoria';
@@ -94,22 +93,10 @@ export function Inicio({navigation}: Props) {
   const [volta, setVolta] = useState(0);
   const remontarLinhas = useCallback(() => setVolta((v) => v + 1), []);
   const sumirRecado = useTemporizador();
-  const {
-    escolhas,
-    painel,
-    desenhado: painelDesenhado,
-    abrir: abrirAjuste,
-    abrirPelaDireita,
-    guardar: guardarAjuste,
-    fechar: limparPainel,
-    saiu: painelSaiu,
-    noPainel,
-    lembrar: lembrarAjuste,
-    itemLembrado,
-  } = useAjustes();
 
   const foco = useControleFoco();
   const memoria = useRef(new MemoriaPosicao()).current;
+  const memoriaAjustes = useRef(new MemoriaAjustes()).current;
   const zona = useRef<Zona>('conteudo');
   const guiaColuna = useRef<React.ComponentRef<typeof TVFocusGuideView>>(null);
   const palco = useRef<React.ComponentRef<typeof TVFocusGuideView>>(null);
@@ -122,16 +109,8 @@ export function Inicio({navigation}: Props) {
     aoSair: aoSairColuna,
   } = useColuna(estaNaColuna);
 
-  // Piscada de 150 ms ao trocar a aba ou remontar as linhas do começo: elas apagam e voltam.
-  const pisca = useRef(new Animated.Value(1)).current;
-  useEffect(() => {
-    pisca.setValue(0);
-    Animated.timing(pisca, {
-      toValue: 1,
-      duration: duracao.pisca,
-      useNativeDriver: true,
-    }).start();
-  }, [abaSel, volta, pisca]);
+  // Piscada ao trocar a aba ou remontar as linhas do começo: elas apagam e voltam.
+  const pisca = usePisca(`${abaSel}:${volta}`);
 
   // Vindo do palco, o foco entra na coluna pelo item do destino atual, não pelo mais próximo.
   useEffect(() => {
@@ -176,8 +155,8 @@ export function Inicio({navigation}: Props) {
   /** Onde o foco entra no conteúdo da tela: o cartão em que a aba estava, ou o primeiro. */
   const alvoConteudo = useMemo(() => {
     return (): string => {
-      if (destino.tela?.secoes) {
-        return focoDoAjuste(itemLembrado(destino.tela.secoes));
+      if (destino.tela?.ajustes) {
+        return focoDoAjuste(destino.tela.ajustes[memoriaAjustes.ultimo].id);
       }
       if (destino.tela?.botoes) {
         return focoDoBotao(destino.tela.botoes[0].id);
@@ -188,7 +167,7 @@ export function Inicio({navigation}: Props) {
       const cartao = memoria.posicao(aba.id)?.cartao ?? linhas[0]?.itens[0]?.id;
       return cartao === undefined ? focoDaAba(abaSel) : focoDoCartao(cartao);
     };
-  }, [destino, carga.fase, memoria, aba.id, linhas, abaSel, itemLembrado]);
+  }, [destino, carga.fase, memoria, aba.id, linhas, abaSel, memoriaAjustes]);
 
   /** Aplica a aba ou o destino que ainda esperava o foco assentar. */
   const aplicarPendente = useCallback(() => {
@@ -260,44 +239,6 @@ export function Inicio({navigation}: Props) {
       }
     },
     [limparMenu, foco, alvoConteudo],
-  );
-
-  // --- Painel de opções de um ajuste ---
-  /** Leva o foco à opção marcada do painel; false se ele está fechado. */
-  const focarPainel = useCallback(() => {
-    const aberto = noPainel();
-    if (aberto) {
-      foco.pedir(focoDaOpcao(aberto.ajuste, aberto.opcao));
-    }
-    return aberto !== null;
-  }, [noPainel, foco]);
-
-  useEffect(() => {
-    if (painel) {
-      focarPainel();
-    }
-  }, [painel, focarPainel]);
-
-  /** Fecha o painel; `devolver` leva o foco ao item de onde ele abriu. */
-  const fecharPainel = useCallback(
-    (devolver = true) => {
-      limparPainel();
-      if (devolver) {
-        foco.pedir(alvoConteudo());
-      }
-    },
-    [limparPainel, foco, alvoConteudo],
-  );
-
-  const escolherOpcao = useCallback(
-    (opcao: string) => {
-      // O painel continua aberto. OK num painel que já está de saída não vale.
-      const aberto = noPainel();
-      if (aberto) {
-        guardarAjuste(aberto.ajuste, opcao);
-      }
-    },
-    [noPainel, guardarAjuste],
   );
 
   /** OK longo ainda apertado: o foco não sai do cartão e o menu não aceita ação. */
@@ -388,33 +329,18 @@ export function Inicio({navigation}: Props) {
       }
       return;
     }
-    if (noPainel()) {
-      fecharPainel(false);
-      irParaColuna();
-      return;
-    }
     if (zona.current === 'nav') {
       irParaPalco();
     } else {
       irParaColuna();
     }
-  }, [
-    menuAberto,
-    fecharMenu,
-    irParaColuna,
-    irParaPalco,
-    noPainel,
-    fecharPainel,
-  ]);
+  }, [menuAberto, fecharMenu, irParaColuna, irParaPalco]);
 
   /** Leva o foco ao lugar dele: o menu, se aberto, ou a zona atual. */
   const recuperarFoco = useCallback(() => {
     if (menuAberto()) {
       // Com o OK apertado quem leva o foco ao menu é a soltura.
       return okPreso.current ? undefined : foco.pedir(focoDaAcao(ACAO_INICIAL));
-    }
-    if (focarPainel()) {
-      return;
     }
     switch (zona.current) {
       case 'nav':
@@ -424,7 +350,7 @@ export function Inicio({navigation}: Props) {
       default:
         return foco.pedir(alvoConteudo());
     }
-  }, [menuAberto, focarPainel, foco, navVista, abaVista, alvoConteudo]);
+  }, [menuAberto, foco, navVista, abaVista, alvoConteudo]);
 
   const recuperarRef = useRef(recuperarFoco);
   recuperarRef.current = recuperarFoco;
@@ -437,20 +363,6 @@ export function Inicio({navigation}: Props) {
     aoEsquerda: () => {
       if (menuAberto()) {
         fecharMenu();
-      } else if (noPainel()) {
-        fecharPainel();
-      }
-    },
-    // → num item de Configurações abre as opções dele, como o OK.
-    aoDireita: (apertadaEm) => {
-      const secoes = destino.tela?.secoes;
-      if (
-        secoes &&
-        zona.current === 'conteudo' &&
-        !menuAberto() &&
-        !noPainel()
-      ) {
-        abrirPelaDireita(secoes, apertadaEm);
       }
     },
     aoNavegar: () => {
@@ -480,18 +392,27 @@ export function Inicio({navigation}: Props) {
           fecharMenu();
           return true;
         }
-        if (noPainel()) {
-          fecharPainel();
-          return true;
-        }
         if (zona.current === 'nav') {
           irParaPalco();
+          return true;
+        }
+        // Nas opções de um ajuste: volta para ele.
+        if (destino.tela?.ajustes && memoriaAjustes.naOpcao) {
+          foco.pedir(alvoConteudo());
           return true;
         }
         return false;
       });
       return () => sub.remove();
-    }, [menuAberto, fecharMenu, noPainel, fecharPainel, irParaPalco]),
+    }, [
+      menuAberto,
+      fecharMenu,
+      irParaPalco,
+      destino,
+      memoriaAjustes,
+      foco,
+      alvoConteudo,
+    ]),
   );
 
   const aoFocarCartao = useCallback(
@@ -524,19 +445,6 @@ export function Inicio({navigation}: Props) {
     zona.current = 'conteudo';
     aplicarPendente();
   }, [aplicarPendente]);
-
-  const aoFocarAjuste = useCallback(
-    (id: string) => {
-      // Com o painel por cima, o foco não pode andar pelos itens atrás dele.
-      if (noPainel()) {
-        recuperarRef.current();
-        return;
-      }
-      lembrarAjuste(id);
-      aoFocarDestino();
-    },
-    [noPainel, lembrarAjuste, aoFocarDestino],
-  );
 
   const aoFocarAba = useCallback(() => {
     zona.current = 'abas';
@@ -581,14 +489,13 @@ export function Inicio({navigation}: Props) {
         <Animated.View
           style={[estilos.palco, {transform: [{translateX: empurra}]}]}>
           <TVFocusGuideView ref={palco} autoFocus style={estilos.guia}>
-            {destino.tela?.secoes ? (
+            {destino.tela?.ajustes ? (
               <TelaAjustes
                 key={destino.id}
                 titulo={destino.tela.titulo}
-                secoes={destino.tela.secoes}
-                escolhas={escolhas}
-                onAbrir={abrirAjuste}
-                onFocar={aoFocarAjuste}
+                ajustes={destino.tela.ajustes}
+                memoria={memoriaAjustes}
+                onFocar={aoFocarDestino}
               />
             ) : destino.tela ? (
               <TelaDestino
@@ -654,18 +561,6 @@ export function Inicio({navigation}: Props) {
             aberto={itemMenu !== null}
             onAcao={aoAcao}
             onFechado={menuSaiu}
-          />
-        )}
-        {painelDesenhado && (
-          <PainelEscolha
-            ajuste={painelDesenhado}
-            marcada={valorDe(painelDesenhado, escolhas)}
-            aberto={painel !== null}
-            onEscolher={escolherOpcao}
-            onFocar={() => {
-              zona.current = 'conteudo';
-            }}
-            onFechado={painelSaiu}
           />
         )}
         <Recado texto={recado} />

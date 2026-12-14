@@ -17,8 +17,11 @@ export const corDoTraco = (focado: boolean, ativo: boolean): string =>
   focado ? cor.foco : ativo ? cor.tinta : 'transparent';
 
 interface Props {
-  icone: NomeIcone;
+  /** Sem ícone, o botão é só o texto, sem largura mínima. */
+  icone?: NomeIcone;
   rotulo: string;
+  /** Definido: o botão é uma opção de um grupo, e a marcada leva um check à direita. */
+  marcado?: boolean;
   /** Destino atual / ativado: ícone sólido e cor `tinta`. */
   ativo?: boolean;
   /** Zona em foco (coluna aberta, menu de contexto): cor `tinta` sem trocar para o ícone sólido. */
@@ -37,13 +40,14 @@ interface Props {
 }
 
 /**
- * Botão da coluna de navegação, do menu de contexto, das telas de destino e do Voltar:
- * ícone + rótulo + traço de foco. O OK encolhe o botão ao apertar e ele volta ao soltar
+ * Botão da coluna de navegação, do menu de contexto, das telas de destino, de Configurações
+ * e do Voltar: ícone + rótulo + traço de foco. O OK encolhe o botão ao apertar e ele volta ao soltar
  * (a ação roda `duracao.confirmar` depois de soltar).
  */
 export function BotaoFoco({
   icone,
   rotulo,
+  marcado,
   ativo = false,
   claro = false,
   comRotulo = true,
@@ -67,22 +71,32 @@ export function BotaoFoco({
     const corAtual = corDoEstado(emFoco, ativo || claro);
     return (
       <>
-        <Icone
-          nome={icone}
-          tamanho={geo.navItem.icone}
-          cor={corAtual}
-          solido={ativo || emFoco}
-        />
+        {icone ? (
+          <Icone
+            nome={icone}
+            tamanho={geo.navItem.icone}
+            cor={corAtual}
+            solido={ativo || emFoco}
+          />
+        ) : null}
         {comRotulo ? (
-          <Text style={[estilos.rotulo, {color: corAtual}]} numberOfLines={1}>
+          <Text
+            style={[
+              estilos.rotulo,
+              icone ? estilos.aposIcone : null,
+              {color: corAtual},
+            ]}
+            numberOfLines={1}>
             {rotulo}
           </Text>
         ) : null}
+        {marcado ? (
+          <View style={estilos.check}>
+            <Icone nome="check" tamanho={geo.navItem.icone} cor={corAtual} />
+          </View>
+        ) : null}
         <View
-          style={[
-            estilos.traco,
-            {backgroundColor: corDoTraco(emFoco, ativo)},
-          ]}
+          style={[estilos.traco, {backgroundColor: corDoTraco(emFoco, ativo)}]}
         />
       </>
     );
@@ -91,7 +105,8 @@ export function BotaoFoco({
   return (
     <Pressable
       {...botao.props}
-      role="button"
+      role={marcado === undefined ? 'button' : 'radio'}
+      aria-checked={marcado}
       aria-label={rotulo}
       testID={testID}
       hasTVPreferredFocus={hasTVPreferredFocus}
@@ -99,14 +114,18 @@ export function BotaoFoco({
       <Animated.View
         style={[
           estilos.item,
-          comRotulo ? estilos.comRotulo : estilos.soIcone,
+          !comRotulo ? estilos.soIcone : icone ? estilos.comRotulo : null,
           botao.estilo,
         ]}>
         <View style={estilos.camadas}>
           <Camadas
             destaque={botao.destaque}
             repouso={botao.repouso}
-            estilo={estilos.conteudo}
+            // Opções têm a mesma largura: o traço vai até onde fica o check.
+            estilo={[
+              estilos.conteudo,
+              marcado === undefined ? null : estilos.opcao,
+            ]}
             desenhar={desenhar}
           />
         </View>
@@ -129,9 +148,11 @@ const estilos = StyleSheet.create({
   rotulo: {
     ...tipo.nav,
     fontFamily: fonte.semi,
-    marginLeft: geo.navItem.vaoIcone,
     includeFontPadding: false,
   },
+  aposIcone: {marginLeft: geo.navItem.vaoIcone},
+  opcao: {width: geo.ajustes.opcao},
+  check: {position: 'absolute', right: 0},
   traco: {
     position: 'absolute',
     left: 0,
