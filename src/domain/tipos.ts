@@ -71,7 +71,26 @@ export interface Ajuste {
   titulo: string;
   apoio: string;
   opcoes: {id: string; rotulo: string}[];
-  info?: {rotulo: string; texto: string}[];
+  /** Textos podem ter `{codigo}` e `{carga}` (domain/diagnostico), preenchidos na tela. */
+  info?: InfoAjuste[];
+  /** Cartão com QR code à direita do texto, para continuar no celular. */
+  qr?: QrAjuste;
+}
+
+export interface InfoAjuste {
+  rotulo: string;
+  texto: string;
+  /** Texto em destaque, grande (o código de diagnóstico). */
+  destaque?: boolean;
+}
+
+export interface QrAjuste {
+  /** Endereço no QR; pode ter `{codigo}`. */
+  url: string;
+  titulo: string;
+  legenda: string;
+  /** Endereço para digitar, sem `https://`. */
+  endereco: string;
 }
 
 /** Tela de um destino da coluna: título e botões em coluna, ou os ajustes em duas colunas. */

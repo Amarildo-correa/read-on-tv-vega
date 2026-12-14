@@ -28,6 +28,8 @@ export const cor = {
   divisoria: '#2A2A2A', // entre as colunas de Configurações
   painel: '#1F1F1F', // menu de contexto
   veu: 'rgba(0,0,0,0.6)', // escurece o palco atrás do menu de contexto
+  qrFundo: '#FFFFFF', // QR code: fundo claro, para qualquer câmera ler
+  qrTinta: '#121212',
 } as const;
 
 /** Famílias: o nome do arquivo em assets/fonts/ é o nome da família. */
@@ -48,6 +50,10 @@ export const tipo = {
   recado: {fontSize: u(28), lineHeight: u(36)},
   erro: {fontSize: u(36), lineHeight: u(48)},
   telaTitulo: {fontSize: u(56), lineHeight: u(68)},
+  /** Texto miúdo do cartão do QR. */
+  legenda: {fontSize: u(22), lineHeight: u(28)},
+  /** Código de diagnóstico. */
+  codigo: {fontSize: u(42), lineHeight: u(52), letterSpacing: u(4.2)},
   materia: {fontSize: u(56), lineHeight: u(70)},
 } as const;
 
@@ -94,7 +100,13 @@ export const geo = {
     /** Do maior rótulo do grupo ao check. */
     vaoCheck: u(32),
     entreOpcoes: u(24),
+    /** Da explicação ao QR, e do QR aos blocos. */
+    vaoQr: u(48),
   },
+  /** Barra de rolagem: largura, altura mínima do polegar e quanto ↑ e ↓ rolam. */
+  rolagem: {barra: u(8), minimo: u(48), passo: u(240)},
+  /** Cartão do QR: o quadro branco, a margem dele (zona de silêncio) e o texto ao lado. */
+  qr: {quadro: u(256), margem: u(16), vaoTexto: u(32), vaoLegenda: u(8)},
   recado: {margem: u(96), padX: u(32), padY: u(20)},
   cabecalho: u(110),
 } as const;

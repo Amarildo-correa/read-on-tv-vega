@@ -9,11 +9,20 @@ import React, {
 import {Animated, StyleSheet, Text, View} from 'react-native';
 import {TVFocusGuideView} from '@amazon-devices/react-native-kepler';
 import {BotaoFoco} from './BotaoFoco';
+import {Rolagem} from './Rolagem';
+import {CartaoQr} from './CartaoQr';
 import {useEscolhaAdiada} from '../app/escolha';
 import {ContextoFoco} from '../app/foco';
 import {usePisca} from '../app/pisca';
-import {valorDe, type MemoriaAjustes} from '../domain/ajustes';
+import {valorDe, type Escolhas, type MemoriaAjustes} from '../domain/ajustes';
+import {VERSAO} from '../domain/catalogo';
+import {
+  codigoDiagnostico,
+  descreverCarga,
+  preencher,
+} from '../domain/diagnostico';
 import type {Ajuste} from '../domain/tipos';
+import {feedsQueFalharam} from '../services/agenciaBrasil';
 import {gravarEscolhas} from '../services/preferencias';
 import {cor, duracao, fonte, geo, tipo} from '../theme/tokens';
 
@@ -21,6 +30,23 @@ import {cor, duracao, fonte, geo, tipo} from '../theme/tokens';
 export const focoDoAjuste = (id: string): string => `ajuste:${id}`;
 export const focoDaOpcao = (ajuste: string, opcao: string): string =>
   `opcao:${ajuste}:${opcao}`;
+export const focoDaBarra = (ajuste: string): string => `barra:${ajuste}`;
+
+/**
+ * Onde o foco entra na coluna da direita: a opção marcada; num item só de leitura, a barra de
+ * rolagem, se a página não couber; senão fica no próprio ajuste.
+ */
+export function entradaDe(
+  a: Ajuste,
+  escolhas: Escolhas,
+  rolavel: boolean,
+): string {
+  const marcada = valorDe(a, escolhas);
+  if (marcada) {
+    return focoDaOpcao(a.id, marcada);
+  }
+  return a.info && rolavel ? focoDaBarra(a.id) : focoDoAjuste(a.id);
+}
 
 type Guia = React.ComponentRef<typeof TVFocusGuideView>;
 
@@ -107,7 +133,19 @@ export function TelaAjustes({titulo, ajustes, memoria, onFocar}: Props) {
   const marcada = valorDe(ajuste, escolhas);
   const pisca = usePisca(ajuste.id);
   const guiaLista = useDestino(focoDoAjuste(ajustes[vista].id));
-  const guiaOpcoes = useDestino(focoDaOpcao(ajuste.id, marcada));
+  // Id do item só de leitura cuja página não cabe (tem barra de rolagem).
+  const [rolavel, setRolavel] = useState('');
+  const rolavelAtual = useRef(rolavel);
+  rolavelAtual.current = rolavel;
+  const guiaOpcoes = useDestino(
+    entradaDe(ajuste, escolhas, rolavel === ajuste.id),
+  );
+  // Lido a cada desenho: a carga pode terminar com a tela aberta.
+  const falhas = feedsQueFalharam();
+  const valores = {
+    codigo: codigoDiagnostico(VERSAO, falhas),
+    carga: descreverCarga(falhas),
+  };
 
   // Tela aberta antes de a leitura das escolhas salvas terminar.
   useEffect(() => {
@@ -129,9 +167,9 @@ export function TelaAjustes({titulo, ajustes, memoria, onFocar}: Props) {
   const focarMarcada = useCallback(
     (indice: number) => {
       const a = ajustes[indice];
-      const entrada = valorDe(a, memoria.escolhas);
-      // Item só de leitura: o foco fica (ou volta para) a lista.
-      foco?.pedir(entrada ? focoDaOpcao(a.id, entrada) : focoDoAjuste(a.id));
+      foco?.pedir(
+        entradaDe(a, memoria.escolhas, rolavelAtual.current === a.id),
+      );
     },
     [ajustes, foco, memoria],
   );
@@ -163,6 +201,12 @@ export function TelaAjustes({titulo, ajustes, memoria, onFocar}: Props) {
     }
   }, [memoria, onFocar, aplicarJa, focarMarcada]);
 
+  const aoRolavel = useCallback(
+    (id: string, sim: boolean) =>
+      setRolavel((atual) => (sim ? id : atual === id ? '' : atual)),
+    [],
+  );
+
   const escolherOpcao = useCallback(
     (id: string, opcao: string) => {
       memoria.escolhas = {...memoria.escolhas, [id]: opcao};
@@ -193,19 +237,49 @@ export function TelaAjustes({titulo, ajustes, memoria, onFocar}: Props) {
       </TVFocusGuideView>
       <View style={estilos.divisoria} />
       <TVFocusGuideView ref={guiaOpcoes} style={estilos.direita}>
-        <Animated.View style={[estilos.conteudo, {opacity: pisca}]}>
-          <Text style={estilos.pergunta}>{ajuste.titulo}</Text>
-          <Text style={estilos.apoio}>{ajuste.apoio}</Text>
-          {ajuste.info ? (
-            <View style={estilos.info}>
-              {ajuste.info.map((b) => (
-                <View key={b.rotulo}>
-                  <Text style={estilos.infoRotulo}>{b.rotulo}</Text>
-                  <Text style={estilos.infoTexto}>{b.texto}</Text>
+        {ajuste.info ? (
+          // Só de leitura: uma página centrada que rola pela barra, o único focável.
+          <Animated.View style={[estilos.pagina, {opacity: pisca}]}>
+            <Rolagem
+              key={ajuste.id}
+              foco={focoDaBarra(ajuste.id)}
+              onFocus={aoFocarOpcao}
+              onRolavel={(sim) => aoRolavel(ajuste.id, sim)}
+              estilo={estilos.preenche}
+              conteudo={estilos.paginaConteudo}>
+              <View style={estilos.coluna}>
+                <Text style={estilos.pergunta}>{ajuste.titulo}</Text>
+                <Text style={estilos.apoio}>{ajuste.apoio}</Text>
+                {ajuste.qr && (
+                  <View style={estilos.qr}>
+                    <CartaoQr
+                      url={preencher(ajuste.qr.url, valores)}
+                      titulo={ajuste.qr.titulo}
+                      legenda={ajuste.qr.legenda}
+                      endereco={ajuste.qr.endereco}
+                    />
+                  </View>
+                )}
+                <View style={estilos.info}>
+                  {ajuste.info.map((b) => (
+                    <View key={b.rotulo}>
+                      <Text style={estilos.infoRotulo}>{b.rotulo}</Text>
+                      <Text
+                        style={
+                          b.destaque ? estilos.destaque : estilos.infoTexto
+                        }>
+                        {preencher(b.texto, valores)}
+                      </Text>
+                    </View>
+                  ))}
                 </View>
-              ))}
-            </View>
-          ) : (
+              </View>
+            </Rolagem>
+          </Animated.View>
+        ) : (
+          <Animated.View style={[estilos.conteudo, {opacity: pisca}]}>
+            <Text style={estilos.pergunta}>{ajuste.titulo}</Text>
+            <Text style={estilos.apoio}>{ajuste.apoio}</Text>
             <View style={estilos.opcoes} role="radiogroup">
               {ajuste.opcoes.map((o) => (
                 <Opcao
@@ -219,8 +293,8 @@ export function TelaAjustes({titulo, ajustes, memoria, onFocar}: Props) {
                 />
               ))}
             </View>
-          )}
-        </Animated.View>
+          </Animated.View>
+        )}
       </TVFocusGuideView>
     </View>
   );
@@ -266,16 +340,38 @@ const estilos = StyleSheet.create({
   direita: {
     position: 'absolute',
     left: geo.ajustes.lista + geo.ajustes.recuo,
+    right: geo.margemX,
     top: 0,
     bottom: 0,
-    width: geo.ajustes.conteudo,
   },
   conteudo: {
     position: 'absolute',
     left: 0,
-    right: 0,
+    width: geo.ajustes.conteudo,
     top: geo.menuContexto.topo,
   },
+  /** A rolagem ocupa a altura útil; o conteúdo começa na mesma altura das opções. */
+  /**
+   * Da divisória à borda da tela: a página fica centrada nesse espaço, e a barra de rolagem
+   * na margem direita.
+   */
+  pagina: {
+    position: 'absolute',
+    left: geo.regua - geo.ajustes.recuo,
+    right: -geo.margemX,
+    top: 0,
+    bottom: 0,
+  },
+  preenche: {flex: 1, marginRight: geo.margemX},
+  /** Coluna centrada na área, texto à esquerda; se não couber, começa na área segura. */
+  paginaConteudo: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingVertical: geo.margemY,
+  },
+  coluna: {width: geo.ajustes.conteudo},
+  qr: {marginTop: geo.ajustes.vaoQr},
   pergunta: {
     ...tipo.titulo,
     fontFamily: fonte.semi,
@@ -296,7 +392,7 @@ const estilos = StyleSheet.create({
     rowGap: geo.ajustes.entreOpcoes,
   },
   info: {
-    marginTop: geo.ajustes.vaoOpcoes,
+    marginTop: geo.ajustes.vaoQr,
     rowGap: geo.ajustes.entreBlocos,
   },
   infoRotulo: {
@@ -309,6 +405,12 @@ const estilos = StyleSheet.create({
     ...tipo.apoio,
     fontFamily: fonte.media,
     color: cor.suave,
+    includeFontPadding: false,
+  },
+  destaque: {
+    ...tipo.codigo,
+    fontFamily: fonte.semi,
+    color: cor.tinta,
     includeFontPadding: false,
   },
 });

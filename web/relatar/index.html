@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Relatar um problema · Read on TV</title>
+  <meta name="description" content="Conte o que aconteceu no Read on TV.">
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:url" content="https://amarildo-correa.github.io/read-on-tv-vega/relatar/">
+  <meta property="og:title" content="Relatar um problema · Read on TV">
+  <meta property="og:description" content="Conte o que aconteceu no Read on TV.">
+  <meta property="og:image" content="https://amarildo-correa.github.io/read-on-tv-vega/banner.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Read on TV">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="../style.css">
+  <script src="../script.js" defer></script>
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <header>
+    <button type="button" popovertarget="menu" aria-label="Abrir menu">
+      <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/></svg>
+    </button>
+    <nav id="menu" popover aria-label="Institucional">
+      <button type="button" class="fechar" popovertarget="menu" popovertargetaction="hide" aria-label="Fechar menu">
+        <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/></svg>
+      </button>
+      <a href="../">Início</a>
+      <a href="../sobre/">Sobre</a>
+      <a href="../ajuda/">Ajuda</a>
+      <a href="../relatar/" aria-current="page">Relatar um problema</a>
+    </nav>
+  </header>
+  <main class="pagina">
+    <h1>Relatar um problema</h1>
+    <p class="apoio">Conte o que aconteceu. O código de diagnóstico aparece na TV, em <strong>Configurações › Relatar um problema</strong>; quem chega pelo QR code já o recebe preenchido.</p>
+    <form id="relato">
+      <label>Código de diagnóstico
+        <input id="codigo" name="codigo" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="7" placeholder="010-000" aria-describedby="diagnostico">
+      </label>
+      <dl id="diagnostico" class="diagnostico invalido" aria-live="polite"><div><dt>Sem código</dt><dd>opcional</dd></div></dl>
+      <label>O que aconteceu?
+        <select id="tipo" name="tipo">
+          <option>As notícias não carregam</option>
+          <option>Uma editoria está vazia</option>
+          <option>O aplicativo travou ou fechou</option>
+          <option>Algo aparece errado na tela</option>
+          <option>Outro problema</option>
+        </select>
+      </label>
+      <label>Detalhes <small>O que você fazia e o que apareceu na tela.</small>
+        <textarea id="detalhes" name="detalhes" required></textarea>
+      </label>
+      <button type="submit" class="enviar">Abrir o relato no GitHub</button>
+      <p class="nota">O relato vira um <em>issue</em> público no GitHub (é preciso entrar numa conta). Não escreva dados pessoais. Erro no texto de uma notícia é com a ouvidoria da EBC: <a href="mailto:ouvidoria@ebc.com.br">ouvidoria@ebc.com.br</a>.</p>
+    </form>
+  </main>
+</body>
+</html>

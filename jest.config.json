@@ -8,6 +8,7 @@
     "^@amazon-devices/react-native-fast-image$": "<rootDir>/test/__mocks__/react-native-fast-image.js",
     "^@react-native-async-storage/async-storage$": "<rootDir>/test/__mocks__/async-storage.js",
     "^@amazon-devices/react-native-svg$": "<rootDir>/test/__mocks__/react-native-svg.js",
+    "^@amazon-devices/react-native-qrcode-svg$": "<rootDir>/test/__mocks__/react-native-qrcode-svg.js",
     "^~/(.*)$": "<rootDir>/src/$1"
   },
   "modulePaths": ["<rootDir>/src"],

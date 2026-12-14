@@ -23,15 +23,17 @@
     "@amazon-devices/foco-nativo": "file:./foco-nativo",
     "@amazon-devices/react-native-fast-image": "~4.0.0",
     "@amazon-devices/react-native-kepler": "~4.0.1",
+    "@amazon-devices/react-native-qrcode-svg": "~3.0.0",
     "@amazon-devices/react-native-screens": "~3.0.9000000001",
     "@amazon-devices/react-native-svg": "~3.0.9000000001",
     "@amazon-devices/react-navigation__native": "~8.0.9000000001",
     "@amazon-devices/react-navigation__stack": "~8.0.9000000001",
     "@amazon-devices/vega-carousel": "~1.0.1",
+    "@react-native-async-storage/async-storage": "npm:@amazon-devices/react-native-async-storage__async-storage@~2.1.0",
+    "fast-text-encoding": "~1.0.6",
     "react": "19.2.0",
     "react-native": "0.83.0",
-    "recyclerlistview": "4.2.1",
-    "@react-native-async-storage/async-storage": "npm:@amazon-devices/react-native-async-storage__async-storage@~2.1.0"
+    "recyclerlistview": "4.2.1"
   },
   "engines": {
     "node": ">=20"

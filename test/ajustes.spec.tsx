@@ -5,7 +5,12 @@ import {BotaoFoco} from '../src/components/BotaoFoco';
 import {TelaAjustes} from '../src/components/TelaAjustes';
 import {EVENTO_FOCO} from '../src/app/foco';
 import {MemoriaAjustes, valorDe} from '../src/domain/ajustes';
-import {AJUSTES, VERSAO} from '../src/domain/catalogo';
+import {AJUSTES, FEEDS, SITE, VERSAO} from '../src/domain/catalogo';
+import {
+  codigoDiagnostico,
+  descreverCarga,
+  preencher,
+} from '../src/domain/diagnostico';
 import {
   CHAVE_AJUSTES,
   gravarEscolhas,
@@ -110,6 +115,32 @@ describe('Configurações', () => {
     expect(tela.queryAllByRole('radio')).toHaveLength(0);
   });
 
+  it('Relatar mostra o código de diagnóstico e o leva no QR', () => {
+    const memoria = new MemoriaAjustes();
+    memoria.ultimo = AJUSTES.findIndex((a) => a.id === 'relatar');
+    const {tela} = montar(memoria);
+    // Nenhuma carga terminou neste teste.
+    const codigo = codigoDiagnostico(VERSAO, null);
+    expect(tela.getByText(codigo)).toBeTruthy();
+    expect(tela.getByTestId('qr').props.value).toBe(
+      `${SITE}relatar/?c=${codigo}`,
+    );
+  });
+
+  it('o título da direita não repete o nome na lista', () => {
+    for (const a of AJUSTES) {
+      expect(a.titulo).not.toBe(a.rotulo);
+    }
+  });
+
+  it('Ajuda não ensina o controle', () => {
+    const ajuda = AJUSTES.find((a) => a.id === 'ajuda')!;
+    const textos = JSON.stringify(ajuda).toLowerCase();
+    for (const tecla of ['direcional', 'controle', 'segurar', '☰']) {
+      expect(textos).not.toContain(tecla);
+    }
+  });
+
   it('a versão exibida é a do manifest', () => {
     const manifest = require('fs').readFileSync('manifest.toml', 'utf8');
     expect(manifest).toContain(`version = "${VERSAO}"`);
@@ -122,5 +153,35 @@ describe('Configurações', () => {
     const memoria = new MemoriaAjustes();
     memoria.escolhas = await lerEscolhas();
     expect(valorDe(tema, memoria.escolhas)).toBe('escuro');
+  });
+});
+
+describe('Código de diagnóstico', () => {
+  const nenhuma = FEEDS.map(() => false);
+
+  it('leva a versão em base 36 e os feeds que falharam em hexadecimal', () => {
+    expect(codigoDiagnostico('0.1.0', null)).toBe('010----');
+    expect(codigoDiagnostico('0.1.0', nenhuma)).toBe('010-000');
+    const duas = nenhuma.map((_, i) => i === 0 || i === 11);
+    expect(codigoDiagnostico('1.12.35', duas)).toBe('1CZ-801');
+    expect(codigoDiagnostico('0.1.0', FEEDS.map(() => true))).toBe('010-FFF');
+  });
+
+  it('descreve a carga', () => {
+    expect(descreverCarga(null)).toMatch(/ainda não/);
+    expect(descreverCarga(nenhuma)).toMatch(/Todas/);
+    expect(descreverCarga(nenhuma.map((_, i) => i < 3))).toBe(
+      `3 de ${FEEDS.length} editorias não carregaram.`,
+    );
+  });
+
+  it('preenche os campos conhecidos e deixa os outros', () => {
+    expect(preencher('{codigo} e {outro}', {codigo: 'X'})).toBe('X e {outro}');
+  });
+
+  it('o site decifra com os mesmos feeds, na mesma ordem', () => {
+    const script = require('fs').readFileSync('web/relatar/script.js', 'utf8');
+    const lista = /const FEEDS = (\[[^\]]*\]);/.exec(script)![1];
+    expect(JSON.parse(lista.replace(/'/g, '"'))).toEqual(FEEDS);
   });
 });

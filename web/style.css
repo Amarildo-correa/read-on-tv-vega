@@ -25,3 +25,42 @@ p { margin: 32px 0 0; max-width: 32ch; font-size: 1.25rem; color: #c4c4c4; }
   .fechar { align-self: flex-end; margin-bottom: 16px; }
 }
 @media (min-width: 561px) { .fechar { display: none; } }
+/* Páginas internas (ajuda, relatar, sobre): texto corrido à esquerda, numa coluna. */
+main.pagina { display: block; width: min(720px, 100%); box-sizing: border-box; margin: 0 auto; padding: 24px 16px 96px; text-align: left; }
+.pagina h1 { width: auto; font: 700 2.25rem/1.2 Inter, system-ui, sans-serif; letter-spacing: -0.02em; }
+.pagina h2 { margin: 48px 0 0; font: 700 1.25rem/1.3 Inter, system-ui, sans-serif; }
+.pagina p, .pagina li { max-width: none; margin: 12px 0 0; font-size: 1rem; color: #c4c4c4; }
+.pagina p.apoio { margin-top: 16px; font-size: 1.125rem; }
+.pagina ul { margin: 12px 0 0; padding-left: 20px; }
+.pagina a { color: #9b87ff; text-underline-offset: 3px; }
+.pagina a:hover, .pagina a:focus-visible { color: #f5c542; }
+.pagina a:focus-visible { outline: 2px solid #f5c542; outline-offset: 2px; }
+nav a[aria-current="page"] { color: #ebebeb; }
+/* Perguntas frequentes: cada uma abre e fecha. */
+details { border-bottom: 1px solid #2a2a2a; }
+details:first-of-type { margin-top: 32px; border-top: 1px solid #2a2a2a; }
+summary { display: flex; justify-content: space-between; gap: 16px; padding: 18px 0; font-weight: 700; color: #ebebeb; cursor: pointer; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: "+"; color: #9b87ff; }
+details[open] summary::after { content: "−"; }
+summary:hover { color: #f5c542; }
+summary:focus-visible { outline: 2px solid #f5c542; outline-offset: 2px; }
+details p { margin: 0 0 18px; }
+/* Formulário de "Relatar um problema". */
+form { display: grid; gap: 24px; margin-top: 32px; }
+label { display: grid; gap: 8px; font-weight: 700; }
+label small { font-weight: 500; color: #b3b3b3; }
+input, select, textarea { box-sizing: border-box; width: 100%; padding: 12px 14px; border: 1px solid #525252; border-radius: 0; background: #1f1f1f; color: #ebebeb; font: 500 1rem/1.5 Inter, system-ui, sans-serif; }
+input#codigo { font-weight: 700; font-size: 1.25rem; letter-spacing: 0.15em; text-transform: uppercase; }
+textarea { min-height: 8rem; resize: vertical; }
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid #f5c542; outline-offset: 0; border-color: #f5c542; }
+.diagnostico { margin: 0; padding: 16px; background: #1f1f1f; }
+.diagnostico div { display: flex; justify-content: space-between; gap: 16px; }
+.diagnostico div + div { margin-top: 8px; }
+.diagnostico dt { color: #b3b3b3; }
+.diagnostico dd { margin: 0; text-align: right; }
+.diagnostico.invalido { color: #b3b3b3; }
+.enviar { display: block; justify-self: start; padding: 14px 24px; background: #9b87ff; color: #121212; font-weight: 700; line-height: 1.5; }
+.enviar:hover { background: #f5c542; color: #121212; }
+.enviar:focus-visible { outline: 2px solid #f5c542; outline-offset: 2px; }
+.pagina p.nota { font-size: 0.875rem; color: #b3b3b3; }

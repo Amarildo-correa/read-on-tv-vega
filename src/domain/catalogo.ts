@@ -76,6 +76,11 @@ const botao = (
   icone: BotaoTela['icone'],
 ): BotaoTela => ({id, rotulo, icone, aviso: AVISO_EM_DESENVOLVIMENTO});
 
+/** Site do app (GitHub Pages, pasta `web/`), com a barra final. */
+const ENDERECO = 'amarildo-correa.github.io';
+const PASTA = 'read-on-tv-vega';
+export const SITE = `https://${ENDERECO}/${PASTA}/`;
+
 /** A mesma do `manifest.toml` (há teste). */
 export const VERSAO = '0.1.0';
 
@@ -126,25 +131,44 @@ export const AJUSTES: Ajuste[] = [
   {
     id: 'ajuda',
     rotulo: 'Ajuda',
-    titulo: 'Como usar o controle?',
-    apoio: 'Os atalhos do aplicativo.',
+    titulo: 'Dúvidas frequentes',
+    apoio: 'Respostas rápidas sobre o aplicativo.',
     opcoes: [],
+    qr: {
+      url: `${SITE}ajuda/`,
+      titulo: 'Mais respostas no celular',
+      legenda: 'Aponte a câmera ou acesse:',
+      endereco: `${ENDERECO}/${PASTA}/ajuda`,
+    },
     info: [
       {
-        rotulo: 'Direcional e OK',
-        texto: 'O direcional move o foco. O OK abre a notícia escolhida.',
+        rotulo: 'De onde vêm as notícias?',
+        texto:
+          'Da Agência Brasil, a agência pública de notícias da EBC. O aplicativo reúne as editorias dela num só lugar.',
       },
       {
-        rotulo: 'Segurar OK',
-        texto: 'Numa notícia, abre o menu com mais ações.',
+        rotulo: 'Quando as notícias são atualizadas?',
+        texto:
+          'Sempre que o aplicativo é aberto, com as matérias mais recentes de cada editoria.',
       },
       {
-        rotulo: 'Menu ☰',
-        texto: 'Vai para a navegação à esquerda e volta dela.',
+        rotulo: 'As notícias não aparecem',
+        texto:
+          'Confira se a TV está conectada à internet e abra o aplicativo de novo. Se continuar, relate o problema.',
       },
       {
-        rotulo: 'Voltar',
-        texto: 'Fecha o menu ou a notícia aberta.',
+        rotulo: 'Uma editoria está vazia',
+        texto:
+          'O site da Agência Brasil pode estar fora do ar ou lento. Tente mais tarde.',
+      },
+      {
+        rotulo: 'Por que uma notícia não tem foto?',
+        texto:
+          'A foto vem da própria matéria. Quando ela não tem, ou a imagem não carrega, o cartão aparece sem foto.',
+      },
+      {
+        rotulo: 'O aplicativo é pago?',
+        texto: 'Não. É gratuito, sem anúncios e sem cadastro.',
       },
     ],
   },
@@ -152,7 +176,8 @@ export const AJUSTES: Ajuste[] = [
     id: 'conteudo',
     rotulo: 'Preferência de conteúdo',
     titulo: 'Ocultar conteúdo não adequado para adolescentes?',
-    apoio: 'Vale para notícias com violência, sexo, drogas ou linguagem imprópria.',
+    apoio:
+      'Vale para notícias com violência, sexo, drogas ou linguagem imprópria.',
     opcoes: [
       {id: 'mostrar', rotulo: 'Mostrar tudo'},
       {id: 'ocultar', rotulo: 'Ocultar'},
@@ -161,22 +186,24 @@ export const AJUSTES: Ajuste[] = [
   {
     id: 'relatar',
     rotulo: 'Relatar um problema',
-    titulo: 'Algo não funcionou?',
-    apoio: 'O aplicativo não envia relatos. Veja o que fazer.',
+    titulo: 'Algo deu errado?',
+    apoio:
+      'Conte pelo celular o que aconteceu. O código leva a versão e o estado do aplicativo.',
     opcoes: [],
+    qr: {
+      url: `${SITE}relatar/?c={codigo}`,
+      titulo: 'Relatar pelo celular',
+      legenda: 'Aponte a câmera, ou acesse e digite o código:',
+      endereco: `${ENDERECO}/${PASTA}/relatar`,
+    },
     info: [
+      {rotulo: 'Código de diagnóstico', texto: '{codigo}', destaque: true},
+      {rotulo: 'Versão', texto: VERSAO},
+      {rotulo: 'Notícias', texto: '{carga}'},
       {
-        rotulo: 'Antes de tudo',
-        texto: 'Confira a internet da TV e abra o aplicativo de novo.',
-      },
-      {
-        rotulo: 'Erro numa notícia',
+        rotulo: 'Erro no conteúdo de uma notícia',
         texto:
           'Escreva para ouvidoria@ebc.com.br, a ouvidoria da Agência Brasil, com o título da matéria.',
-      },
-      {
-        rotulo: 'Falha no aplicativo',
-        texto: `Anote a versão (${VERSAO}), o que você fazia e o que apareceu na tela.`,
       },
     ],
   },
@@ -186,6 +213,12 @@ export const AJUSTES: Ajuste[] = [
     titulo: 'Read on TV',
     apoio: 'As notícias da Agência Brasil na TV.',
     opcoes: [],
+    qr: {
+      url: `${SITE}sobre/`,
+      titulo: 'Privacidade e créditos',
+      legenda: 'Aponte a câmera ou acesse:',
+      endereco: `${ENDERECO}/${PASTA}/sobre`,
+    },
     info: [
       {rotulo: 'Versão', texto: VERSAO},
       {
@@ -197,6 +230,10 @@ export const AJUSTES: Ajuste[] = [
         rotulo: 'Privacidade',
         texto:
           'Sem cadastro e sem coleta de dados pessoais. Suas preferências ficam só nesta TV.',
+      },
+      {
+        rotulo: 'Desenvolvimento',
+        texto: 'Aplicativo independente, sem vínculo com a EBC.',
       },
     ],
   },
