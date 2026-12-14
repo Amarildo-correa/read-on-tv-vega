@@ -60,8 +60,8 @@ export interface BotaoTela {
 }
 
 /**
- * Item de Configurações. Com opções, uma delas vale (a primeira é o padrão) ou, se
- * `multipla`, várias, todas marcadas de início. Só de leitura, `opcoes` é vazia e há `info`.
+ * Item de Configurações. Com opções, uma delas vale (a primeira é o padrão). Só de leitura,
+ * `opcoes` é vazia e há `info`.
  */
 export interface Ajuste {
   id: string;
@@ -71,7 +71,6 @@ export interface Ajuste {
   titulo: string;
   apoio: string;
   opcoes: {id: string; rotulo: string}[];
-  multipla?: boolean;
   info?: {rotulo: string; texto: string}[];
 }
 

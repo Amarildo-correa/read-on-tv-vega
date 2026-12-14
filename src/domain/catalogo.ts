@@ -151,10 +151,12 @@ export const AJUSTES: Ajuste[] = [
   {
     id: 'conteudo',
     rotulo: 'Preferência de conteúdo',
-    titulo: 'Quais assuntos você quer ver?',
-    apoio: 'Desmarque o que não interessa. Ao menos um fica marcado.',
-    multipla: true,
-    opcoes: Object.keys(EDITORIAS).map((id) => ({id, rotulo: EDITORIAS[id]})),
+    titulo: 'Ocultar conteúdo não adequado para adolescentes?',
+    apoio: 'Vale para notícias com violência, sexo, drogas ou linguagem imprópria.',
+    opcoes: [
+      {id: 'mostrar', rotulo: 'Mostrar tudo'},
+      {id: 'ocultar', rotulo: 'Ocultar'},
+    ],
   },
   {
     id: 'relatar',

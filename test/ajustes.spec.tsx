@@ -4,12 +4,7 @@ import {act, fireEvent, render} from '@testing-library/react-native';
 import {BotaoFoco} from '../src/components/BotaoFoco';
 import {TelaAjustes} from '../src/components/TelaAjustes';
 import {EVENTO_FOCO} from '../src/app/foco';
-import {
-  MemoriaAjustes,
-  escolhaDe,
-  marcadasDe,
-  valorDe,
-} from '../src/domain/ajustes';
+import {MemoriaAjustes, valorDe} from '../src/domain/ajustes';
 import {AJUSTES, VERSAO} from '../src/domain/catalogo';
 import {
   CHAVE_AJUSTES,
@@ -105,20 +100,6 @@ describe('Configurações', () => {
     memoria.carregar(lerEscolhas());
     await memoria.pronta;
     expect(memoria.escolhas).toEqual({som: 'desligado'});
-  });
-
-  it('na escolha múltipla o OK desmarca e marca, e a última fica', () => {
-    const conteudo = AJUSTES.find((a) => a.id === 'conteudo')!;
-    const ids = conteudo.opcoes.map((o) => o.id);
-    let escolhas: Record<string, string> = {};
-    const ok = (id: string) => {
-      escolhas = {conteudo: escolhaDe(conteudo, escolhas, id)};
-    };
-    expect(marcadasDe(conteudo, escolhas)).toEqual(ids);
-    ids.forEach(ok);
-    expect(marcadasDe(conteudo, escolhas)).toEqual(ids.slice(-1));
-    ok(ids[0]);
-    expect(marcadasDe(conteudo, escolhas)).toEqual([ids[0], ids[ids.length - 1]]);
   });
 
   it('mostra o texto de um item só de leitura, sem opções', () => {

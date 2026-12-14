@@ -22,8 +22,6 @@ interface Props {
   rotulo: string;
   /** Definido: o botão é uma opção de um grupo, e a marcada leva um check à direita. */
   marcado?: boolean;
-  /** A opção é uma entre várias marcáveis. */
-  multipla?: boolean;
   /** Destino atual / ativado: ícone sólido e cor `tinta`. */
   ativo?: boolean;
   /** Zona em foco (coluna aberta, menu de contexto): cor `tinta` sem trocar para o ícone sólido. */
@@ -50,7 +48,6 @@ export function BotaoFoco({
   icone,
   rotulo,
   marcado,
-  multipla = false,
   ativo = false,
   claro = false,
   comRotulo = true,
@@ -124,9 +121,7 @@ export function BotaoFoco({
   return (
     <Pressable
       {...botao.props}
-      role={
-        marcado === undefined ? 'button' : multipla ? 'checkbox' : 'radio'
-      }
+      role={marcado === undefined ? 'button' : 'radio'}
       aria-checked={marcado}
       aria-label={rotulo}
       testID={testID}
