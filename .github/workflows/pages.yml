@@ -1,10 +1,10 @@
-# Publica a pasta `site/` no GitHub Pages.
+# Publica a pasta `web/` no GitHub Pages.
 name: Pages
 
 on:
   push:
     branches: [main]
-    paths: ['site/**', '.github/workflows/pages.yml']
+    paths: ['web/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -27,6 +27,6 @@ jobs:
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: site
+          path: web
       - id: publicacao
         uses: actions/deploy-pages@v5
