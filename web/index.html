@@ -4,41 +4,27 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Read on TV</title>
-  <meta name="description" content="As notícias de última hora na sua TV.">
-  <link rel="icon" href="icone.png">
-  <style>
-    @font-face { font-family: Inter; font-weight: 500; font-display: swap; src: url(Inter-Medium.ttf); }
-    @font-face { font-family: Inter; font-weight: 700; font-display: swap; src: url(Inter-Bold.ttf); }
-    :root { color-scheme: dark; }
-    ::selection { background: #9b87ff; color: #121212; }
-    body { margin: 0; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: #121212; color: #ebebeb; font: 500 16px/1.5 Inter, system-ui, sans-serif; }
-    /* O popover dá o abrir e fechar (toque fora e Esc) sem JavaScript; na tela larga o CSS o mostra sempre, como uma barra. */
-    header { display: flex; justify-content: center; }
-    nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 32px; position: static; width: auto; height: auto; margin: 0; padding: 24px 16px; border: 0; overflow: visible; background: none; color: inherit; }
-    button { display: none; border: 0; background: none; color: #ebebeb; font: inherit; cursor: pointer; }
-    button:hover { color: #f5c542; }
-    button:focus-visible, nav a:focus-visible { outline: 2px solid #f5c542; outline-offset: -2px; }
-    nav a { color: #c4c4c4; text-decoration: none; }
-    nav a:hover, nav a:focus-visible { color: #f5c542; text-decoration: underline; text-underline-offset: 6px; }
-    main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 16px 96px; text-align: center; }
-    h1 { margin: 0; width: min(360px, 80vw); }
-    h1 svg { display: block; width: 100%; height: auto; font: 700 86px Inter, system-ui, sans-serif; letter-spacing: -1.72px; }
-    p { margin: 32px 0 0; max-width: 32ch; font-size: 1.25rem; color: #c4c4c4; }
-    @media (max-width: 560px) {
-      header { justify-content: flex-start; }
-      button { display: block; padding: 20px 16px; }
-      nav:not(:popover-open) { display: none; }
-      /* Aberto, o menu toma a tela toda; o X fica no lugar do botão que o abriu. */
-      nav:popover-open { position: fixed; inset: 0; flex-direction: column; flex-wrap: nowrap; align-items: flex-start; justify-content: flex-start; gap: 0; padding: 0; overflow: auto; background: #121212; }
-      nav a { padding: 12px 16px; font-size: 1.5rem; }
-      .fechar { line-height: 0; margin-bottom: 16px; }
-    }
-    @media (min-width: 561px) { .fechar { display: none; } }
-  </style>
+  <meta name="description" content="As notícias de última hora na sua TV, num leitor feito para o controle remoto.">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <!-- Prévia ao compartilhar o link (WhatsApp e afins): a imagem pede endereço completo. -->
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:url" content="https://amarildo-correa.github.io/read-on-tv-vega/">
+  <meta property="og:title" content="Read on TV">
+  <meta property="og:description" content="As notícias de última hora na sua TV, num leitor feito para o controle remoto.">
+  <meta property="og:image" content="https://amarildo-correa.github.io/read-on-tv-vega/banner.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Read on TV">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
 </head>
 <body>
   <header>
-    <button type="button" popovertarget="menu">Menu ▾</button>
+    <button type="button" popovertarget="menu" aria-label="Abrir menu">
+      <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/></svg>
+    </button>
     <nav id="menu" popover aria-label="Institucional">
       <button type="button" class="fechar" popovertarget="menu" popovertargetaction="hide" aria-label="Fechar menu">
         <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/></svg>
