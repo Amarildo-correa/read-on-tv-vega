@@ -1,9 +1,9 @@
 #ifndef FOCONATIVO_TIMBRES_H
 #define FOCONATIVO_TIMBRES_H
 
-// Tema "navegador": os sons de um portal de notícias aberto no computador (mouse e
-// teclado), secos e curtos para não cansar. Só C++ padrão, sem nada do Vega: dá para
-// gerar os WAV no PC e ouvir.
+// Tema "mecânico": estalos de teclado mecânico, secos e curtos para não cansar, e o OK como o
+// clique do botão esquerdo do mouse (aperta e solta). Só C++ padrão, sem nada do Vega: dá
+// para gerar os WAV no PC e ouvir.
 
 #include <algorithm>
 #include <array>
@@ -44,45 +44,51 @@ inline void tom(Onda& onda, double inicio, double ms, double de, double ate, dou
     }
 }
 
-// Ruído entre `grave` Hz e um corte que vai de `de` a `ate` Hz: o atrito de um botão ou de uma
-// folha. A semente é fixa, então o som é sempre o mesmo.
-inline void ruido(Onda& onda, double inicio, double ms, double de, double ate, double volume, double ataque = 0.5,
-                  double grave = 400) {
+// Queda exponencial até 0,001, com subida em `ataque` ms e sem estalo no fim.
+inline double queda(int i, int total, double ataque) {
+    double const subida = std::min(1.0, double(i) / std::max(1, amostras(ataque)));
+    double const fim = std::min(1.0, double(total - 1 - i) / amostras(3));
+    return subida * fim * std::exp(-6.9 * i / total);
+}
+
+// Senoide que desliza de `de` a `ate` Hz em escala exponencial.
+inline void seno(Onda& onda, double inicio, double ms, double de, double ate, double volume, double ataque = 1) {
     int const comeco = amostras(inicio);
     int const total = amostras(ms);
-    uint32_t semente = 0x2545F491u;
-    double baixa1 = 0, baixa2 = 0, fundo = 0;
-    double const alfaGrave = 1.0 - std::exp(-kDoisPi * grave / kRate);
+    double fase = 0;
     for (int i = 0; i < total; i++) {
-        semente = semente * 1664525u + 1013904223u;
-        double const branco = double(semente >> 8) / double(1u << 23) - 1.0;
-        double const alfa = 1.0 - std::exp(-kDoisPi * (de + (ate - de) * i / total) / kRate);
-        baixa1 += alfa * (branco - baixa1);
-        baixa2 += alfa * (baixa1 - baixa2);
-        fundo += alfaGrave * (baixa2 - fundo);
-        onda.at(comeco + i) += (baixa2 - fundo) * envelope(i, total, ataque) * volume;
+        fase += kDoisPi * de * std::pow(ate / de, double(i) / total) / kRate;
+        onda.at(comeco + i) += std::sin(fase) * queda(i, total, ataque) * volume;
     }
 }
 
-// Um estalo do botão do mouse: atrito, ressonância do plástico e o corpo grave.
-inline void estalo(Onda& onda, double inicio, double ressonancia, double volume) {
-    ruido(onda, inicio, 7, 3200, 2400, 1.4 * volume);
-    tom(onda, inicio, 9, ressonancia, ressonancia * 0.85, 0.5 * volume, 0.3);
-    tom(onda, inicio, 20, 340, 240, 0.5 * volume, 0.5);
+// Ruído por um passa-banda (biquad) em `freq` Hz com ressonância `q`: o estalo de uma tecla.
+// A semente é fixa, então o som é sempre o mesmo.
+inline void banda(Onda& onda, double inicio, double ms, double freq, double q, double volume,
+                  uint32_t semente = 0x2545F491u) {
+    int const comeco = amostras(inicio);
+    int const total = amostras(ms);
+    double const w = kDoisPi * freq / kRate, alfa = std::sin(w) / (2 * q), a0 = 1 + alfa;
+    double const b0 = alfa / a0, a1 = -2 * std::cos(w) / a0, a2 = (1 - alfa) / a0;
+    double x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+    for (int i = 0; i < total; i++) {
+        semente = semente * 1664525u + 1013904223u;
+        double const x = double(semente >> 8) / double(1u << 23) - 1.0;
+        double const y = b0 * (x - x2) - a1 * y1 - a2 * y2;
+        x2 = x1, x1 = x, y2 = y1, y1 = y;
+        // O ganho compensa a energia que a banda estreita joga fora.
+        onda.at(comeco + i) += y * std::sqrt(q) * 2 * queda(i, total, 0.3) * volume;
+    }
 }
 
-// Um dente da roda do mouse: seco, quase só atrito.
-inline void dente(Onda& onda, double inicio, double volume) {
-    ruido(onda, inicio, 6, 3000, 1800, 1.4 * volume);
-    tom(onda, inicio, 7, 1100, 900, 0.4 * volume, 0.3);
-    tom(onda, inicio, 12, 280, 220, 0.3 * volume, 0.5);
-}
-
-// Uma tecla grande do teclado: mais grave e mais longa que o botão do mouse.
-inline void teclado(Onda& onda, double inicio, double ressonancia, double volume) {
-    ruido(onda, inicio, 18, 2200, 800, 1.2 * volume, 0.5, 200);
-    tom(onda, inicio, 14, ressonancia, ressonancia * 0.8, 0.4 * volume, 0.3);
-    tom(onda, inicio, 35, 210, 150, 0.6 * volume, 0.5);
+// O microswitch do botão do mouse: impulso seco, a lâmina de metal vibrando (agudo) e o
+// plástico da carcaça (corpo).
+inline void microswitch(Onda& onda, double inicio, double agudo, double corpo, double volume, uint32_t semente) {
+    int const c = amostras(inicio);
+    onda.at(c) += 0.35 * volume, onda.at(c + 1) -= 0.25 * volume, onda.at(c + 2) += 0.1 * volume;
+    banda(onda, inicio, 4, agudo, 5, volume, semente);
+    seno(onda, inicio, 6, agudo * 0.62, agudo * 0.58, 0.35 * volume, 0.1);
+    seno(onda, inicio, 14, corpo, corpo * 0.9, 0.3 * volume, 0.2);
 }
 
 // Ajusta o pico para `pico` (0 a 1 da escala) e converte para PCM de 16 bits.
@@ -100,32 +106,33 @@ inline std::vector<int16_t> pcm(Onda const& onda, double pico) {
 inline std::array<std::vector<int16_t>, kSons> gerarTodos() {
     using namespace timbres;
 
-    // Direcional: a roda do mouse rolando a página. O silêncio no começo e o segundo dente são
-    // para o som não sumir no VVD.
-    Onda direcional(amostras(65));
-    dente(direcional, 12, 1.0);
-    dente(direcional, 42, 0.7);
+    // Direcional: uma tecla mecânica, aguda e curtíssima. O silêncio no começo é para o som não
+    // sumir no VVD.
+    Onda direcional(amostras(50));
+    banda(direcional, 12, 25, 3500, 8, 1.0);
 
-    // OK: clique do mouse, o botão descendo e voltando.
-    Onda ok(amostras(100));
-    estalo(ok, 0, 1500, 1.0);
-    estalo(ok, 75, 1900, 0.6);
+    // OK: o botão esquerdo do mouse. Aperta e, 65 ms depois, solta: mais agudo e mais fraco.
+    Onda ok(amostras(90));
+    microswitch(ok, 0, 4500, 1600, 1.0, 0x2545F491u);
+    microswitch(ok, 65, 5800, 2000, 0.6, 0x9E3779B9u);
 
-    // Voltar: a tecla Backspace, descendo e subindo.
-    Onda voltar(amostras(120));
-    teclado(voltar, 0, 650, 1.0);
-    teclado(voltar, 80, 850, 0.45);
+    // Voltar: uma tecla grande e grave, descendo e subindo.
+    Onda voltar(amostras(100));
+    banda(voltar, 0, 35, 1800, 6, 1.0);
+    seno(voltar, 0, 40, 190, 130, 0.7);
+    banda(voltar, 65, 25, 2400, 6, 0.4);
 
-    // Menu: clique do botão direito, mais grave que o do OK.
+    // Menu: duas teclas, a segunda mais aguda.
     Onda menu(amostras(100));
-    estalo(menu, 0, 900, 1.0);
-    estalo(menu, 60, 1100, 0.7);
+    banda(menu, 0, 30, 2200, 7, 1.0);
+    banda(menu, 45, 30, 3300, 7, 0.8);
 
     // Borda: um toque grave.
     Onda borda(amostras(80));
     tom(borda, 0, 80, 220, 170, 1.0, 4);
 
-    return {pcm(direcional, 0.3), pcm(ok, 0.45), pcm(voltar, 0.4), pcm(menu, 0.4), pcm(borda, 0.25)};
+    // Picos que igualam o volume percebido ao do tema anterior (medido no PC).
+    return {pcm(direcional, 0.25), pcm(ok, 0.59), pcm(voltar, 0.51), pcm(menu, 0.41), pcm(borda, 0.25)};
 }
 
 namespace timbres {
