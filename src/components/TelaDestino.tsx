@@ -21,7 +21,7 @@ export function TelaDestino({tela, onAviso, onFocar}: Props) {
     <View style={estilos.tela}>
       <Text style={estilos.titulo}>{tela.titulo}</Text>
       <View style={estilos.botoes}>
-        {tela.botoes.map((b) => (
+        {tela.botoes?.map((b) => (
           <BotaoFoco
             key={b.id}
             foco={focoDoBotao(b.id)}

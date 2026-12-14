@@ -79,6 +79,40 @@ const FORMAS: Record<NomeIcone, {formas: Forma[]; contorno?: number; sempreConto
     sempreContorno: true,
     formas: [{tipo: 'path', d: 'M5 5l14 14M19 5 5 19'}],
   },
+  som: {
+    sempreContorno: true,
+    formas: [
+      {
+        tipo: 'path',
+        d: 'M3 9v6h4l5 4V5L7 9zM16 8.5a5 5 0 0 1 0 7M19 5.5a9 9 0 0 1 0 13',
+      },
+    ],
+  },
+  animacoes: {
+    sempreContorno: true,
+    formas: [
+      {tipo: 'path', d: 'M2 7h5M2 12h3M2 17h5'},
+      {tipo: 'circle', cx: 16, cy: 12, r: 6},
+    ],
+  },
+  tema: {
+    sempreContorno: true,
+    formas: [{tipo: 'path', d: 'M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z'}],
+  },
+  texto: {
+    sempreContorno: true,
+    formas: [
+      {tipo: 'path', d: 'M2 19 8 5l6 14M4.5 14h7M15 19l3.5-9 3.5 9M16.5 16h4'},
+    ],
+  },
+  avancar: {
+    sempreContorno: true,
+    formas: [{tipo: 'path', d: 'M9 5l7 7-7 7'}],
+  },
+  check: {
+    sempreContorno: true,
+    formas: [{tipo: 'path', d: 'M3 12.5 9 18.5 21 6'}],
+  },
 };
 
 interface Props {

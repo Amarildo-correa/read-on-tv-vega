@@ -1,7 +1,13 @@
 /**
  * Catálogo fixo do app: feeds, editorias, abas e destinos da coluna de navegação.
  */
-import type {Aba, AcaoCartao, BotaoTela, Destino} from './tipos';
+import type {
+  Aba,
+  AcaoCartao,
+  BotaoTela,
+  Destino,
+  SecaoAjustes,
+} from './tipos';
 
 /**
  * Feeds da Agência Brasil em ordem de prioridade: uma matéria que aparece em vários fica
@@ -76,6 +82,60 @@ const botao = (
   icone: BotaoTela['icone'],
 ): BotaoTela => ({id, rotulo, icone, aviso: AVISO_EM_DESENVOLVIMENTO});
 
+/** Configurações, na ordem da tela. Ajuste novo: uma entrada aqui. Ainda sem efeito no app. */
+export const SECOES_AJUSTES: SecaoAjustes[] = [
+  {
+    titulo: 'Som e movimento',
+    ajustes: [
+      {
+        id: 'som',
+        rotulo: 'Som de navegação',
+        apoio: 'Estalos ao usar o controle',
+        icone: 'som',
+        opcoes: [
+          {id: 'ligado', rotulo: 'Ligado'},
+          {id: 'desligado', rotulo: 'Desligado'},
+        ],
+      },
+      {
+        id: 'animacoes',
+        rotulo: 'Animações',
+        apoio: 'Deslizes e transições entre telas',
+        icone: 'animacoes',
+        opcoes: [
+          {id: 'ligadas', rotulo: 'Ligadas'},
+          {id: 'desligadas', rotulo: 'Desligadas'},
+        ],
+      },
+    ],
+  },
+  {
+    titulo: 'Aparência',
+    ajustes: [
+      {
+        id: 'tema',
+        rotulo: 'Tema',
+        apoio: 'Cores do aplicativo',
+        icone: 'tema',
+        opcoes: [
+          {id: 'escuro', rotulo: 'Escuro'},
+          {id: 'claro', rotulo: 'Claro'},
+        ],
+      },
+      {
+        id: 'texto',
+        rotulo: 'Tamanho do texto',
+        apoio: 'Títulos dos cartões e matérias',
+        icone: 'texto',
+        opcoes: [
+          {id: 'padrao', rotulo: 'Padrão'},
+          {id: 'grande', rotulo: 'Grande'},
+        ],
+      },
+    ],
+  },
+];
+
 /** Destinos da coluna de navegação. Destino novo: uma entrada aqui. */
 export const NAV: Destino[] = [
   {
@@ -115,10 +175,7 @@ export const NAV: Destino[] = [
     rotulo: 'Configurações',
     grupo: 'base',
     icone: 'configuracoes',
-    tela: {
-      titulo: 'Configurações',
-      botoes: [botao('preferencias', 'Preferências', 'configuracoes')],
-    },
+    tela: {titulo: 'Configurações', secoes: SECOES_AJUSTES},
   },
   {
     id: 'conta',

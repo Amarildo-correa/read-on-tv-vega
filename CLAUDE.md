@@ -36,7 +36,7 @@ npm run build:release                             # pacotes em build/<arquitetur
 - A ordem de `FEEDS` em `domain/catalogo.ts` é prioridade: matéria repetida fica com a editoria do primeiro feed.
 - `domain/` são funções puras, sem React. `catalogo.ts` concentra feeds, abas, destinos da coluna e ações do menu: item novo entra ali, não nos componentes.
 
-**Telas:** a pilha em `App.tsx` tem só `Inicio` e `Materia`. Os outros destinos da coluna (Busca, Biblioteca etc.) não são rotas: são um `TelaDestino` dentro do Início. O Início continua montado quando a Matéria abre, e é isso que preserva as listas e a posição; o foco, quem devolve é o Início. A pilha não tem transição: toda troca de view (rota ou destino) é a cortina de `components/TrocaDeView`, e view nova precisa dela.
+**Telas:** a pilha em `App.tsx` tem só `Inicio` e `Materia`. Os outros destinos da coluna (Busca, Biblioteca etc.) não são rotas: são um `TelaDestino` dentro do Início; Configurações é a `TelaAjustes` (seções de `SECOES_AJUSTES`; o OK ou o → abrem o `PainelEscolha`; estado em `app/ajustes.ts`, ainda sem efeito no app). Painel lateral novo usa `components/PainelLateral`. O Início continua montado quando a Matéria abre, e é isso que preserva as listas e a posição; o foco, quem devolve é o Início. A pilha não tem transição: toda troca de view (rota ou destino) é a cortina de `components/TrocaDeView`, e view nova precisa dela.
 
 **Divisão entre nativo e JS:** o foco direcional é do Vega; o que acontece a cada mudança de foco (som e visual) é do Turbo Module em `foco-nativo/`, sem o React redesenhar nada; o JS fica com a lógica de tela.
 
