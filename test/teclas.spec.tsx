@@ -1,18 +1,13 @@
 import {renderHook} from '@testing-library/react-native';
 import {useTVEventHandler} from '@amazon-devices/react-native-kepler';
-// A regra pede `audio.privilege.settings.control`, que no SDK só ligar e desligar os sons exigem.
-// eslint-disable-next-line @amazon-devices/kepler/api-privileges-check
-import {AudioManager} from '@amazon-devices/keplerscript-audio-lib';
+import {FocoNativo} from '@amazon-devices/foco-nativo';
 import {ControleFoco} from '../src/app/foco';
-import {lerAjusteDeSons} from '../src/app/sons';
 import {useTeclasRemoto} from '../src/app/teclas';
 import {duracao} from '../src/theme/tokens';
 
 const APERTA = 0;
 const SOLTA = 1;
-const ERRO = 15;
-
-const tocados = AudioManager.playSystemSoundAsync as jest.Mock;
+const tocados = FocoNativo.tocar as jest.Mock;
 
 function montar(temAcao?: (direcao: string) => boolean) {
   const foco = new ControleFoco({handle: () => null, focar: () => {}});
@@ -35,7 +30,6 @@ beforeEach(() => {
   // Cada teste começa longe do anterior, fora da janela de repetição do som.
   jest.advanceTimersByTime(1000);
   tocados.mockClear();
-  lerAjusteDeSons();
 });
 afterEach(() => jest.useRealTimers());
 
@@ -46,7 +40,7 @@ describe('som de borda', () => {
       tecla('up', acao);
     }
     await jest.advanceTimersByTimeAsync(duracao.borda);
-    expect(tocados.mock.calls).toEqual([[ERRO]]);
+    expect(tocados.mock.calls).toEqual([['borda']]);
   });
 
   it('não toca se o foco chega a outro item, antes ou depois da soltura', async () => {
@@ -58,18 +52,6 @@ describe('som de borda', () => {
     tecla('down', APERTA);
     tecla('down', SOLTA);
     foco.recebeu('c');
-    await jest.advanceTimersByTimeAsync(duracao.borda);
-    expect(tocados).not.toHaveBeenCalled();
-  });
-
-  it('não toca com os sons do sistema desligados', async () => {
-    (
-      AudioManager.areSystemSoundsEnabledAsync as jest.Mock
-    ).mockResolvedValueOnce(false);
-    lerAjusteDeSons();
-    const {tecla} = montar();
-    tecla('up', APERTA);
-    tecla('up', SOLTA);
     await jest.advanceTimersByTimeAsync(duracao.borda);
     expect(tocados).not.toHaveBeenCalled();
   });

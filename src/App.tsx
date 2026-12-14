@@ -6,7 +6,6 @@ import {
 import {enableFreeze, enableScreens} from '@amazon-devices/react-native-screens';
 import {NavigationContainer} from '@amazon-devices/react-navigation__native';
 import {createStackNavigator} from '@amazon-devices/react-navigation__stack';
-import {lerAjusteDeSons} from './app/sons';
 import {Inicio} from './screens/Inicio';
 import {Materia} from './screens/Materia';
 import {cor, duracao} from './theme/tokens';
@@ -32,8 +31,6 @@ export const App = () => {
   usePreventHideSplashScreen();
   // Guardado na ref para o efeito rodar só na montagem: esconder duas vezes gera erro no log.
   const esconderAbertura = useRef(useHideSplashScreenCallback()).current;
-
-  useEffect(lerAjusteDeSons, []);
 
   useEffect(() => {
     const espera = setTimeout(esconderAbertura, duracao.abertura);

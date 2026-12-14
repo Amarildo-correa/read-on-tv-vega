@@ -1,0 +1,23 @@
+import type {KeplerTurboModule} from '@amazon-devices/keplerscript-turbomodule-api';
+import {TurboModuleRegistry} from '@amazon-devices/keplerscript-turbomodule-api';
+
+export type Som = 'direcional' | 'ok' | 'voltar' | 'menu' | 'borda';
+
+export interface FocoNativo extends KeplerTurboModule {
+  /**
+   * Passa a tocar os sons e a acompanhar o foco da view focável: chegada do foco, OK, Menu e
+   * Voltar, sem passar pelo JS. Com foco aparece a view `focoTag`; sem foco, a `repousoTag`.
+   * Toma o lugar do `onFocus`/`onBlur` do React: cada mudança de foco vira o evento
+   * `FocoNativo` do `DeviceEventEmitter`, com o tag (negativo ao perder).
+   */
+  ligar: (tag: number, focoTag: number, repousoTag: number) => void;
+  /** 0: o desenho segue o foco; 1: sempre repouso; 2: sempre foco. */
+  forcar: (tag: number, modo: number) => void;
+  desligar: (tag: number) => void;
+  /** Para os sons que só o JS sabe quando tocar (borda). */
+  tocar: (som: Som) => void;
+  /** Por `ms`, a chegada do foco não soa (o app é que o está levando). */
+  silenciar: (ms: number) => void;
+}
+
+export default TurboModuleRegistry.getEnforcing<FocoNativo>('FocoNativo');

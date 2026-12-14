@@ -2,31 +2,24 @@ import {useEscalaPress} from './escalaPress';
 import {useFocavel} from './foco';
 
 /**
- * O que todo botão tem: o registro no controle de foco e o encolher do OK. `props` vai no
- * `Pressable`, e `estilo` na `Animated.View` de dentro dele.
+ * O que todo botão tem: o registro do foco e o encolher do OK. `props` vai no `Pressable`,
+ * `estilo` na `Animated.View` de dentro dele, e `destaque`/`repouso` nas duas camadas.
  */
 export function useBotao(
   id: string,
   escalaApertado: number,
-  avisos: {onFocus?: () => void; onBlur?: () => void},
+  avisos: Parameters<typeof useFocavel>[1],
 ) {
-  const foco = useFocavel(id);
+  const foco = useFocavel(id, avisos);
   const press = useEscalaPress(escalaApertado);
   return {
-    focado: foco.focado,
     estilo: press.estilo,
+    destaque: foco.destaque,
+    repouso: foco.repouso,
     props: {
       ref: foco.ref,
       onPressIn: press.apertar,
       onPressOut: press.soltar,
-      onFocus: () => {
-        foco.aoReceber();
-        avisos.onFocus?.();
-      },
-      onBlur: () => {
-        foco.aoPerder();
-        avisos.onBlur?.();
-      },
     },
   };
 }

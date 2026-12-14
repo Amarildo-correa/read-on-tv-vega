@@ -15,6 +15,7 @@ import {criarAdaptador} from '../app/adaptador';
 import {useBotao} from '../app/botao';
 import {useTemporizador} from '../app/temporizador';
 import {corDoEstado, corDoTraco} from './BotaoFoco';
+import {Camadas} from './Camadas';
 import {
   abas,
   cor,
@@ -82,7 +83,19 @@ function AbaItem({aba, indice}: {aba: Aba; indice: number}) {
     onBlur: aoSair,
   });
   const ativa = indice === selecionada;
-  const focada = botao.focado;
+  const desenhar = (focada: boolean) => (
+    <>
+      <Text
+        style={[estilos.rotulo, {color: corDoEstado(focada, ativa || zona)}]}
+        numberOfLines={1}>
+        {aba.rotulo}
+      </Text>
+      {/* Traço sob o texto: amarelo = foco do controle; claro = editoria ativada. */}
+      <View
+        style={[estilos.traco, {backgroundColor: corDoTraco(focada, ativa)}]}
+      />
+    </>
+  );
   return (
     <Pressable
       {...botao.props}
@@ -92,17 +105,11 @@ function AbaItem({aba, indice}: {aba: Aba; indice: number}) {
       style={coluna && indice <= selecionada && estilos.escondida}
       onPress={() => aoEntrar(indice)}>
       <Animated.View style={[estilos.aba, botao.estilo]}>
-        <Text
-          style={[estilos.rotulo, {color: corDoEstado(focada, ativa || zona)}]}
-          numberOfLines={1}>
-          {aba.rotulo}
-        </Text>
-        {/* Traço sob o texto: amarelo = foco do controle; claro = editoria ativada. */}
-        <View
-          style={[
-            estilos.traco,
-            {backgroundColor: corDoTraco(focada, ativa)},
-          ]}
+        <Camadas
+          destaque={botao.destaque}
+          repouso={botao.repouso}
+          estilo={estilos.conteudo}
+          desenhar={desenhar}
         />
       </Animated.View>
     </Pressable>
@@ -189,7 +196,8 @@ const estilos = StyleSheet.create({
     backgroundColor: cor.fundo,
   },
   trilho: {width: geo.tela.w, height: geo.aba.altura},
-  aba: {
+  aba: {height: geo.aba.altura},
+  conteudo: {
     height: geo.aba.altura,
     paddingHorizontal: geo.aba.padding,
     justifyContent: 'center',

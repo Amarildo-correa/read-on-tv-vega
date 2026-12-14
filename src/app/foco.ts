@@ -9,8 +9,9 @@
  * montar, foca, confirma pelo `onFocus` e repete até pegar ou vencer. (`getFocused()` não
  * serve para confirmar: nesta versão do Vega devolve sempre `undefined`.)
  */
-import {createContext, useContext, useEffect, useRef, useState} from 'react';
-import {findNodeHandle, type View} from 'react-native';
+import {createContext, useContext, useEffect, useRef} from 'react';
+import {DeviceEventEmitter, findNodeHandle, type View} from 'react-native';
+import {FocoNativo} from '@amazon-devices/foco-nativo';
 import {FocusManager} from '@amazon-devices/react-native-kepler';
 import {duracao} from '../theme/tokens';
 
@@ -22,7 +23,11 @@ export interface PlataformaFoco {
 
 const VEGA: PlataformaFoco = {
   handle: (no) => findNodeHandle(no),
-  focar: (handle) => FocusManager.focus(handle),
+  focar: (handle) => {
+    // Quem leva o foco é o app, não o direcional: sem o som de movimento.
+    FocoNativo.silenciar(duracao.semSomFoco);
+    FocusManager.focus(handle);
+  },
 };
 
 interface Pedido {
@@ -163,13 +168,80 @@ export function useControleFoco(): ControleFoco {
 }
 
 /**
- * Registra um focável no controle da tela. Devolve a ref do componente, se ele está focado e
- * os avisos a chamar no `onFocus` e no `onBlur`. Acompanha a reciclagem: se o id muda na mesma view, o registro muda junto.
+ * O foco chega ao JS por um evento do módulo nativo, que toma o lugar do `onFocus`/`onBlur`
+ * do React: o número é o tag da view, positivo quando ela ganha o foco e negativo quando
+ * perde. O visual e o som quem troca é o nativo, sem redesenhar nada.
  */
-export function useFocavel(id: string) {
+export const EVENTO_FOCO = 'FocoNativo';
+
+const ouvintes = new Map<number, (ganhou: boolean) => void>();
+
+DeviceEventEmitter.addListener(EVENTO_FOCO, (aviso: number) =>
+  ouvintes.get(Math.abs(aviso))?.(aviso > 0),
+);
+
+/** Desenho das camadas: segue o foco, ou fica preso no repouso ou no foco. */
+export const DESENHO = {segue: 0, repouso: 1, foco: 2} as const;
+
+interface Avisos {
+  onFocus?: () => void;
+  onBlur?: () => void;
+  desenho?: (typeof DESENHO)[keyof typeof DESENHO];
+}
+
+/**
+ * Registra um focável, uma vez, no controle da tela e no módulo nativo. `ref` vai no
+ * `Pressable`; `destaque` e `repouso` nas duas camadas sobrepostas (com
+ * `collapsable={false}`), entre as quais o nativo alterna. Acompanha a reciclagem: se o id
+ * muda na mesma view, o registro no controle muda junto.
+ */
+export function useFocavel(
+  id: string,
+  {onFocus, onBlur, desenho = DESENHO.segue}: Avisos = {},
+) {
   const controle = useContext(ContextoFoco);
   const ref = useRef<View>(null);
-  const [focado, setFocado] = useState(false);
+  const destaque = useRef<View>(null);
+  const repouso = useRef<View>(null);
+  const tag = useRef<number | null>(null);
+  // O evento chega fora do React: lê o id e os avisos do último render.
+  const atuais = useRef({id, controle, onFocus, onBlur});
+  atuais.current = {id, controle, onFocus, onBlur};
+
+  useEffect(() => {
+    const meu = ref.current && findNodeHandle(ref.current);
+    if (meu === null || meu === undefined) {
+      return;
+    }
+    tag.current = meu;
+    ouvintes.set(meu, (ganhou) => {
+      const a = atuais.current;
+      if (ganhou) {
+        a.controle?.recebeu(a.id);
+        a.onFocus?.();
+      } else {
+        a.controle?.perdeu(a.id);
+        a.onBlur?.();
+      }
+    });
+    const on = destaque.current && findNodeHandle(destaque.current);
+    const off = repouso.current && findNodeHandle(repouso.current);
+    if (on && off) {
+      FocoNativo.ligar(meu, on, off);
+    }
+    return () => {
+      ouvintes.delete(meu);
+      FocoNativo.desligar(meu);
+    };
+  }, []);
+
+  // Depois do registro acima: os efeitos rodam na ordem em que estão escritos.
+  useEffect(() => {
+    if (tag.current !== null) {
+      FocoNativo.forcar(tag.current, desenho);
+    }
+  }, [desenho]);
+
   useEffect(() => {
     const no = ref.current;
     if (!controle || !no) {
@@ -178,16 +250,6 @@ export function useFocavel(id: string) {
     controle.registrar(id, no);
     return () => controle.esquecer(id, no);
   }, [controle, id]);
-  return {
-    ref,
-    focado,
-    aoReceber: () => {
-      setFocado(true);
-      controle?.recebeu(id);
-    },
-    aoPerder: () => {
-      setFocado(false);
-      controle?.perdeu(id);
-    },
-  };
+
+  return {ref, destaque, repouso};
 }

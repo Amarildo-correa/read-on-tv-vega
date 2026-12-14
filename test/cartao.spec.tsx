@@ -1,8 +1,11 @@
 import FastImage from '@amazon-devices/react-native-fast-image';
 import React from 'react';
+import {DeviceEventEmitter} from 'react-native';
+import {FocoNativo} from '@amazon-devices/foco-nativo';
 import {fireEvent, render} from '@testing-library/react-native';
 import {Cartao, ContextoMenu} from '../src/components/Cartao';
-import {cor, duracao} from '../src/theme/tokens';
+import {EVENTO_FOCO} from '../src/app/foco';
+import {duracao} from '../src/theme/tokens';
 
 const item = {
   id: '1',
@@ -65,11 +68,27 @@ describe('Cartao', () => {
     expect(tela.UNSAFE_getByType(FastImage).props.source.priority).toBe('high');
   });
 
-  it('perde o desenho de foco com o menu aberto', () => {
-    const {tela, abrirMenu} = montar();
-    fireEvent(tela.getByRole('button'), 'focus');
-    expect(tela.getByText('Título')).toHaveStyle({color: cor.foco});
-    abrirMenu();
-    expect(tela.getByText('Título')).toHaveStyle({color: cor.repouso});
+  it('registra uma vez no nativo, ouve o foco por evento e trava o desenho com o menu aberto', () => {
+    let tag = 100;
+    // No `react-native`, `findNodeHandle` é um getter do índice.
+    const handle = jest
+      .spyOn(require('react-native'), 'findNodeHandle', 'get')
+      .mockReturnValue(() => tag++);
+    const onFocar = jest.fn();
+    const acoes = {abrir: jest.fn(), segurar: jest.fn()};
+    const arvore = (aberto: boolean) => (
+      <ContextoMenu.Provider value={aberto}>
+        <Cartao item={item} indice={2} acoes={acoes} onFocar={onFocar} />
+      </ContextoMenu.Provider>
+    );
+    const tela = render(arvore(false), {createNodeMock: () => ({})});
+    expect(FocoNativo.ligar).toHaveBeenCalledWith(100, 101, 102);
+    DeviceEventEmitter.emit(EVENTO_FOCO, 100);
+    expect(onFocar).toHaveBeenCalledWith(item, 2);
+    tela.rerender(arvore(true));
+    expect(FocoNativo.forcar).toHaveBeenLastCalledWith(100, 1);
+    tela.unmount();
+    expect(FocoNativo.desligar).toHaveBeenCalledWith(100);
+    handle.mockRestore();
   });
 });

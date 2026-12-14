@@ -1,8 +1,10 @@
 import React from 'react';
 import {Animated, Pressable, StyleSheet, Text, View} from 'react-native';
+import {Camadas} from './Camadas';
 import {Icone} from './Icone';
 import {useBotao} from '../app/botao';
 import {useConfirmacao} from '../app/confirmacao';
+import {DESENHO} from '../app/foco';
 import type {NomeIcone} from '../domain/tipos';
 import {cor, escala, fonte, geo, tipo} from '../theme/tokens';
 
@@ -53,10 +55,38 @@ export function BotaoFoco({
   onBlur,
   testID,
 }: Props) {
-  const botao = useBotao(foco, escala.pressBotao, {onFocus, onBlur});
+  const botao = useBotao(foco, escala.pressBotao, {
+    onFocus,
+    onBlur,
+    desenho: destacado ? DESENHO.foco : DESENHO.segue,
+  });
   const confirmar = useConfirmacao();
-  const emFoco = botao.focado || destacado;
-  const corAtual = corDoEstado(emFoco, ativo || claro);
+
+  /** Do ícone ao fim do rótulo: é a largura do traço. */
+  const desenhar = (emFoco: boolean) => {
+    const corAtual = corDoEstado(emFoco, ativo || claro);
+    return (
+      <>
+        <Icone
+          nome={icone}
+          tamanho={geo.navItem.icone}
+          cor={corAtual}
+          solido={ativo || emFoco}
+        />
+        {comRotulo ? (
+          <Text style={[estilos.rotulo, {color: corAtual}]} numberOfLines={1}>
+            {rotulo}
+          </Text>
+        ) : null}
+        <View
+          style={[
+            estilos.traco,
+            {backgroundColor: corDoTraco(emFoco, ativo)},
+          ]}
+        />
+      </>
+    );
+  };
 
   return (
     <Pressable
@@ -72,24 +102,12 @@ export function BotaoFoco({
           comRotulo ? estilos.comRotulo : estilos.soIcone,
           botao.estilo,
         ]}>
-        {/* Do ícone ao fim do rótulo: é a largura do traço. */}
-        <View style={estilos.conteudo}>
-          <Icone
-            nome={icone}
-            tamanho={geo.navItem.icone}
-            cor={corAtual}
-            solido={ativo || emFoco}
-          />
-          {comRotulo ? (
-            <Text style={[estilos.rotulo, {color: corAtual}]} numberOfLines={1}>
-              {rotulo}
-            </Text>
-          ) : null}
-          <View
-            style={[
-              estilos.traco,
-              {backgroundColor: corDoTraco(emFoco, ativo)},
-            ]}
+        <View style={estilos.camadas}>
+          <Camadas
+            destaque={botao.destaque}
+            repouso={botao.repouso}
+            estilo={estilos.conteudo}
+            desenhar={desenhar}
           />
         </View>
       </Animated.View>
@@ -104,7 +122,8 @@ const estilos = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
-  conteudo: {alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center'},
+  camadas: {alignSelf: 'stretch'},
+  conteudo: {flex: 1, flexDirection: 'row', alignItems: 'center'},
   comRotulo: {minWidth: geo.navItem.w},
   soIcone: {width: geo.navItem.h},
   rotulo: {

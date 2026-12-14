@@ -10,7 +10,8 @@ const {getDefaultConfig, mergeConfig} = require('@react-native/metro-config');
  */
 const config = {
   resolver: {
-    blockList: [/\/base\/.*/],
+    // O módulo nativo tem o seu node_modules, só para compilar: fora do bundle.
+    blockList: [/\/base\/.*/, /\/foco-nativo\/node_modules\/.*/],
   },
 };
 

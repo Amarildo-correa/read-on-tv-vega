@@ -3,7 +3,7 @@ import React, {createContext, memo, useContext, useEffect} from 'react';
 import {Animated, Pressable, StyleSheet, Text, View} from 'react-native';
 import {useConfirmacao} from '../app/confirmacao';
 import {useEscalaPress} from '../app/escalaPress';
-import {useFocavel} from '../app/foco';
+import {DESENHO, useFocavel} from '../app/foco';
 import type {CartaoVisao} from '../domain/tipos';
 import {cor, duracao, escala, fonte, geo, tipo} from '../theme/tokens';
 
@@ -41,8 +41,10 @@ export const ContextoMenu = createContext(false);
  */
 function CartaoBase({item, indice, acoes, onFocar, prioritaria}: Props) {
   const menuAberto = useContext(ContextoMenu);
-  const foco = useFocavel(focoDoCartao(item.id));
-  const emFoco = foco.focado && !menuAberto;
+  const foco = useFocavel(focoDoCartao(item.id), {
+    onFocus: () => onFocar(item, indice),
+    desenho: menuAberto ? DESENHO.repouso : DESENHO.segue,
+  });
   const press = useEscalaPress(escala.press);
   const desencolher = press.soltar;
   const confirmar = useConfirmacao();
@@ -68,24 +70,10 @@ function CartaoBase({item, indice, acoes, onFocar, prioritaria}: Props) {
           press.apertar();
         }
       }}
-      onPressOut={press.soltar}
-      onFocus={() => {
-        foco.aoReceber();
-        onFocar(item, indice);
-      }}
-      onBlur={foco.aoPerder}>
+      onPressOut={press.soltar}>
       <Animated.View style={[estilos.cartao, press.estilo]}>
-        <View style={estilos.faixaTexto}>
-          <Text
-            style={[
-              estilos.titulo,
-              {
-                color: emFoco ? cor.foco : cor.repouso,
-                textDecorationLine: emFoco ? 'underline' : 'none',
-                textDecorationColor: cor.foco,
-              },
-            ]}
-            numberOfLines={2}>
+        <View ref={foco.repouso} collapsable={false} style={estilos.faixaTexto}>
+          <Text style={estilos.titulo} numberOfLines={2}>
             {item.titulo}
           </Text>
         </View>
@@ -97,11 +85,7 @@ function CartaoBase({item, indice, acoes, onFocar, prioritaria}: Props) {
           )}
           <Text style={estilos.apoioTexto}>{item.apoio}</Text>
         </View>
-        <View
-          style={[
-            estilos.moldura,
-            {borderColor: emFoco ? cor.foco : 'transparent'},
-          ]}>
+        <View style={estilos.moldura}>
           <View style={estilos.foto}>
             {item.imagem !== '' && (
               <FastImage
@@ -117,6 +101,22 @@ function CartaoBase({item, indice, acoes, onFocar, prioritaria}: Props) {
               />
             )}
           </View>
+        </View>
+        {/* Por cima de tudo, só o que muda com o foco: o título amarelo e a moldura. */}
+        <View
+          ref={foco.destaque}
+          collapsable={false}
+          pointerEvents="none"
+          style={StyleSheet.absoluteFill}
+          importantForAccessibility="no-hide-descendants">
+          <View style={estilos.faixaTexto}>
+            <Text
+              style={[estilos.titulo, estilos.tituloDestaque]}
+              numberOfLines={2}>
+              {item.titulo}
+            </Text>
+          </View>
+          <View style={[estilos.moldura, estilos.molduraDestaque]} />
         </View>
       </Animated.View>
     </Pressable>
@@ -138,7 +138,13 @@ const estilos = StyleSheet.create({
   titulo: {
     ...tipo.titulo,
     fontFamily: fonte.negrito,
+    color: cor.repouso,
     includeFontPadding: false,
+  },
+  tituloDestaque: {
+    color: cor.foco,
+    textDecorationLine: 'underline',
+    textDecorationColor: cor.foco,
   },
   apoio: {
     position: 'absolute',
@@ -161,8 +167,10 @@ const estilos = StyleSheet.create({
     width: geo.cartao,
     height: geo.moldura,
     borderWidth: geo.bordaFoco,
+    borderColor: 'transparent',
     padding: geo.respiro,
   },
+  molduraDestaque: {borderColor: cor.foco},
   foto: {flex: 1, backgroundColor: cor.neutro},
   imagem: {width: '100%', height: '100%'},
 });

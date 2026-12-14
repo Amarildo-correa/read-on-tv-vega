@@ -2,12 +2,12 @@
  * Teclas do controle que o foco e o `Pressable` não resolvem, pela API de eventos do Vega
  * (`useTVEventHandler`, que exige `com.amazon.inputd.service` no manifest): o ☰, o ←, a soltura
  * do OK e a conferência do foco. O OK segurado é o `onLongPress` do cartão. Daqui também saem
- * os sons que o Vega não toca sozinho (`sons.ts`): borda, Voltar e ☰.
+ * o som de borda; os outros o módulo nativo toca sozinho.
  */
 import {useCallback, useRef} from 'react';
+import {FocoNativo} from '@amazon-devices/foco-nativo';
 import {useTVEventHandler} from '@amazon-devices/react-native-kepler';
 import type {ControleFoco} from './foco';
-import {tocar} from './sons';
 import {useTemporizador} from './temporizador';
 import {duracao} from '../theme/tokens';
 
@@ -77,7 +77,7 @@ export function useTeclasRemoto(opcoes: Opcoes) {
       antes.current = null;
       borda.agendar(() => {
         if (atuais.current.telaAtiva() && foco.chegadas === de) {
-          tocar('borda');
+          FocoNativo.tocar('borda');
         }
       }, duracao.borda);
     },
@@ -93,13 +93,6 @@ export function useTeclasRemoto(opcoes: Opcoes) {
       }
       if (DIRECOES.indexOf(evt.eventType) !== -1) {
         conferirBorda(evt.eventType, evt.eventKeyAction);
-      } else if (evt.eventKeyAction === APERTA) {
-        // Na descida: depois da soltura, a tela já pode ter mudado.
-        if (evt.eventType === 'back') {
-          tocar('voltar');
-        } else if (evt.eventType === 'menu') {
-          tocar('menu');
-        }
       }
       if (evt.eventKeyAction !== SOLTA) {
         return;

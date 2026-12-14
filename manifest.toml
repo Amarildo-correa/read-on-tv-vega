@@ -24,10 +24,10 @@ runtime-module = "/com.amazon.kepler.runtime.react_native_kepler_4@IReactNativeK
 launch-type = "singleton"
 categories = ["com.amazon.category.main"]
 
-# Sons de navegação: com estes serviços o Vega toca os do direcional e do OK, e o app pede os
-# de borda, Voltar e menu (src/app/sons.ts).
+# Sons próprios (foco-nativo/): o stream PCM. Sem com.amazon.audio.system de propósito: com ele o
+# Vega tocaria os sons nativos por cima.
 [[wants.service]]
-id = "com.amazon.audio.system"
+id = "com.amazon.audio.stream"
 
 [[wants.service]]
 id = "com.amazon.audio.control"

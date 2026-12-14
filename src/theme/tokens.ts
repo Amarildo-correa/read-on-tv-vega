@@ -99,6 +99,8 @@ export const duracao = {
   trocaFoco: 60,
   /** Folga, em ms, entre soltar o direcional e dar o foco por parado (som de borda). */
   borda: 150,
+  /** Depois de o app pedir o foco, a chegada dele não soa. */
+  semSomFoco: 200,
   recado: 200,
   recadoVisivel: 4500,
   /** OK segurado por este tempo num cartão abre o menu de contexto. */
