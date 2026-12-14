@@ -7,7 +7,7 @@ namespace myTM {
 // Sons próprios do app. Podem ser chamados de qualquer thread.
 enum class Som { Direcional, Ok, Voltar, Menu, Borda };
 
-// Cria a thread de áudio e o stream PCM.
+// Cria a thread de áudio e os tocadores (ISoundPlayer).
 void prepararSons();
 void tocar(Som som);
 // "borda", "voltar", "menu", "ok" ou "direcional".

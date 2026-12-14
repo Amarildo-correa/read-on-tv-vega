@@ -59,7 +59,6 @@ export function Materia({route, navigation}: Props) {
   );
 
   useTeclasRemoto({
-    foco,
     telaAtiva: () => navigation.isFocused(),
     aoNavegar: () => foco.conferir(() => foco.pedir(FOCO_VOLTAR)),
   });

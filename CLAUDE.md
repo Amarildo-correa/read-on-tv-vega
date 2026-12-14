@@ -45,12 +45,12 @@ npm run build:release                             # pacotes em build/<arquitetur
 | Mover o foco | Vega (foco cartesiano, `Carousel`, `TVFocusGuideView`) |
 | Visual de foco | nativo, pela opacidade de duas camadas |
 | Sons do direcional, OK, ☰ e Voltar | nativo, sem JS |
-| Som de borda | o JS decide (`teclas.ts`), o nativo toca |
 | Zonas, memória de posição, seleção de aba e destino, menu | JS, avisado do foco por evento |
 
 **Módulo nativo** (`foco-nativo/`, pacote `file:./foco-nativo`, na arquitetura do `~/apps/idl-turbo-module`; o app importa o `dist/`):
 - Interface (`src/FocoNativo.ts`): `ligar(tag, focoTag, repousoTag)` e `desligar` por focável; `forcar(tag, modo)` prende o desenho; `tocar(som)` e `silenciar(ms)`.
-- `FocoNativo.cpp` expõe os métodos, `Focaveis.cpp` escuta foco, teclas e Voltar, `Sons.cpp` gera os sons em memória (PCM 48 kHz) e os toca num stream próprio.
+- `FocoNativo.cpp` expõe os métodos, `Focaveis.cpp` escuta foco, teclas e Voltar, `Sons.cpp` gera os sons em memória (PCM 48 kHz), grava cada um como WAV em `/tmp` na abertura e os toca com `ISoundPlayer`.
+- **Áudio no Fire Stick:** use `ISoundPlayer`, não stream PCM. O Stick recusa stream com fila curta (`shared memory allocation failed`) e só aceita 16 × 2400 quadros (0,8 s), em que um som curto espera a fila encher e sai atrasado e embolado com os seguintes. O `ISoundPlayer` toca na hora (validado no Stick em 2026-12-14; no VVD não foi testado).
 - **Threads:** os métodos voltam na hora; `IView` só na thread de UI (`postToUi`); o áudio tem thread própria, e um som novo interrompe o que está tocando.
 - **Montagem:** o Vega não avisa quando a view existe, e o pedido do JS pode chegar antes. `montar` tenta a cada 16 ms (até 120 vezes) as três views; `desligar` cancela o pendente.
 - **Foco para o JS:** `addFocusChangeListener` toma o lugar do `onFocus`/`onBlur` do React, então o módulo emite o evento `FocoNativo` no `DeviceEventEmitter`: o tag, positivo ao ganhar e negativo ao perder.
@@ -81,12 +81,11 @@ const botao = useBotao(id, escala.pressBotao, {onFocus, onBlur});
 - Nunca tire o foco de um cartão com o OK apertado: o `Carousel` não vê a soltura e para de responder ao direcional. Por isso o menu de contexto só recebe o foco na soltura da tecla (`aoSoltarOk`, de `teclas.ts`), não no `onPressOut`, que não garante a tecla solta; até lá o foco é só desenhado (`destacado`) e o menu não aceita ação.
 - Focar já seleciona, sem OK: uma aba troca as linhas, e um item da coluna troca o destino. A seleção aparece na hora (`vista`), mas o conteúdo só monta depois de `duracao.assentar` (`aplicada`, em `app/escolha.ts`). O OK leva o foco ao conteúdo: na coluna, ao último cartão (Início) ou ao botão da tela; numa aba, ao 1º cartão dela.
 - A ref `zona` diz onde está o foco e decide o que ☰ e Voltar fazem; se o menu está aberto, quem diz é só `useMenuContexto`. Uma área focável nova precisa atualizá-la no aviso `onFocus`.
-- O OK segurado é o `onLongPress` do `Pressable`, que já cancela o `onPress` da soltura. `teclas.ts` cuida só do ☰, do ←, da soltura do OK, da conferência do foco e da borda. Com o menu de contexto aberto, ← e Voltar o fecham, e ☰ o fecha e vai para a coluna.
+- O OK segurado é o `onLongPress` do `Pressable`, que já cancela o `onPress` da soltura. `teclas.ts` cuida só do ☰, do ←, da soltura do OK, e da conferência do foco. Com o menu de contexto aberto, ← e Voltar o fecham, e ☰ o fecha e vai para a coluna.
 - O encolher do OK é `useEscalaPress`, não o do `Carousel`, que não se desfaz com o OK apertado.
 - O Vega pode entregar o mesmo evento de tecla duas vezes; `teclas.ts` e `Sons.cpp` tratam isso. Teste ☰ no build Release: no Debug ela abre o menu de desenvolvimento.
 
-**Sons:** todos são próprios. O do direcional toca na chegada do foco; OK e ☰, na soltura.
-- A borda é o direcional solto sem o foco chegar a lugar nenhum (`ControleFoco.chegadas`): focável sem `useFocavel` soaria como borda, e direção com outra ação entra em `temAcao`. Ela não vai para o C++ porque a seta não chega ao cartão: o `Carousel` vertical fica com ela (medido; na aba, chega).
+**Sons:** todos são próprios. O do direcional toca na chegada do foco; OK e ☰, na soltura. Não há som de borda (removido a pedido do usuário).
 - Eles **não** seguem o ajuste "sons do sistema": sem `com.amazon.audio.system`, `areSystemSoundsEnabledAsync` responde sempre `false` (medido no VVD), e obedecê-lo deixaria o app mudo.
 
 **Listas:** tudo é `Carousel` (`@amazon-devices/vega-carousel`): as linhas são um vertical de `Trilho`s, cada um com o seu horizontal, e as abas são outro horizontal (`components/Abas.tsx`).

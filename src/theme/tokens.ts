@@ -97,8 +97,6 @@ export const duracao = {
   passoAba: 0.18,
   /** Folga, em ms, para saber se o foco saiu da zona ou só foi para o item ao lado. */
   trocaFoco: 60,
-  /** Folga, em ms, entre soltar o direcional e dar o foco por parado (som de borda). */
-  borda: 150,
   /** Depois de o app pedir o foco, a chegada dele não soa. */
   semSomFoco: 200,
   recado: 200,

@@ -360,9 +360,7 @@ export function Inicio({navigation}: Props) {
   recuperarRef.current = recuperarFoco;
 
   useTeclasRemoto({
-    foco,
     telaAtiva: () => navigation.isFocused(),
-    temAcao: (direcao) => direcao === 'left' && menuAberto(),
     aoMenu: alternarColuna,
     aoSoltarOk,
     // O painel entra pela direita: ← o dispensa, como o ☰ e o Voltar.

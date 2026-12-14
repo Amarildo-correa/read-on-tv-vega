@@ -2,9 +2,8 @@
 
 #include <Kepler/turbomodule/TMLog.h>
 #include <apmf/process.h>
-#include <apmf/iface/com/amazon/kepler/audio/IAudioStream.h>
-#include <apmf/iface/com/amazon/kepler/audio/IAudioStreamPlayback.h>
-#include <apmf/iface/com/amazon/kepler/audio/IAudioStreamPlaybackBuilder.h>
+#include <apmf/iface/com/amazon/kepler/audio/ISoundPlayer.h>
+#include <apmf/iface/com/amazon/kepler/audio/ISoundPlayerFactory.h>
 
 #include <array>
 #include <atomic>
@@ -12,6 +11,7 @@
 #include <cmath>
 #include <condition_variable>
 #include <cstdint>
+#include <cstdio>
 #include <initializer_list>
 #include <mutex>
 #include <optional>
@@ -25,9 +25,6 @@ namespace audio = apmf::iface::com::amazon::kepler::audio;
 namespace myTM {
 namespace {
 constexpr int kRate = 48000;
-// Menor fila que INICIA no VVD: 2 x 960 quadros (40 ms no total).
-constexpr int kFrames = 960;
-constexpr int kBuffers = 2;
 constexpr int kSons = 5;
 // O Vega entrega alguns eventos duas vezes.
 constexpr int64_t kRepetidoMs = 120;
@@ -46,29 +43,24 @@ struct Nota {
     int ms;
 };
 
-// Notas senoidais em sequência, cada uma com rampa de 4 ms (sem estalo), completadas com
-// silêncio até múltiplo do buffer (um bloco parcial ficaria parado na fila).
-std::vector<uint8_t> gerar(std::initializer_list<Nota> notas) {
+// Notas senoidais em sequência, cada uma com rampa de 4 ms (sem estalo): PCM 16 bits mono.
+std::vector<int16_t> gerar(std::initializer_list<Nota> notas) {
     constexpr int rampa = kRate * 4 / 1000;
-    std::vector<uint8_t> pcm;
+    std::vector<int16_t> pcm;
     for (auto const& nota : notas) {
         int const total = kRate * nota.ms / 1000;
         for (int i = 0; i < total; i++) {
             double env = 1.0;
             if (i < rampa) env = double(i) / rampa;
             else if (i >= total - rampa) env = double(total - i) / rampa;
-            auto const s = static_cast<int16_t>(std::sin(2.0 * M_PI * nota.hz * i / kRate) * env * 0.3 * 32767);
-            pcm.push_back(static_cast<uint8_t>(s & 0xff));
-            pcm.push_back(static_cast<uint8_t>((s >> 8) & 0xff));
+            pcm.push_back(static_cast<int16_t>(std::sin(2.0 * M_PI * nota.hz * i / kRate) * env * 0.3 * 32767));
         }
     }
-    constexpr size_t bloco = kFrames * 2;
-    pcm.resize((pcm.size() + bloco - 1) / bloco * bloco, 0);
     return pcm;
 }
 
 // Na ordem de `Som`. No máximo 100 ms cada.
-std::array<std::vector<uint8_t>, kSons> gerarTodos() {
+std::array<std::vector<int16_t>, kSons> gerarTodos() {
     return {
         gerar({{1400, 60}}),                       // direcional: toque agudo
         gerar({{880, 40}, {1320, 60}}),            // OK: duas notas subindo
@@ -78,7 +70,37 @@ std::array<std::vector<uint8_t>, kSons> gerarTodos() {
     };
 }
 
-// Thread própria: cria o stream e faz os write() (que bloqueiam) fora da UI.
+void escrever32(std::FILE* f, uint32_t v) {
+    uint8_t const b[4] = {uint8_t(v), uint8_t(v >> 8), uint8_t(v >> 16), uint8_t(v >> 24)};
+    std::fwrite(b, 1, 4, f);
+}
+void escrever16(std::FILE* f, uint16_t v) {
+    uint8_t const b[2] = {uint8_t(v), uint8_t(v >> 8)};
+    std::fwrite(b, 1, 2, f);
+}
+
+// O ISoundPlayer toca arquivo: grava o PCM como WAV (48 kHz, mono, 16 bits).
+void gravarWav(std::string const& caminho, std::vector<int16_t> const& pcm) {
+    std::FILE* f = std::fopen(caminho.c_str(), "wb");
+    if (!f) throw std::runtime_error("não grava " + caminho);
+    uint32_t const dados = static_cast<uint32_t>(pcm.size() * 2);
+    std::fwrite("RIFF", 1, 4, f);
+    escrever32(f, 36 + dados);
+    std::fwrite("WAVEfmt ", 1, 8, f);
+    escrever32(f, 16);
+    escrever16(f, 1);  // PCM
+    escrever16(f, 1);  // mono
+    escrever32(f, kRate);
+    escrever32(f, kRate * 2);
+    escrever16(f, 2);
+    escrever16(f, 16);
+    std::fwrite("data", 1, 4, f);
+    escrever32(f, dados);
+    for (int16_t s : pcm) escrever16(f, static_cast<uint16_t>(s));
+    std::fclose(f);
+}
+
+// Thread própria: cria os tocadores e chama o play() fora da UI.
 class Tocador {
 public:
     Tocador() : thread_([this] { rodar(); }) {}
@@ -92,56 +114,46 @@ public:
 
 private:
     void rodar() {
-        apmf::detail::Ptr<audio::IAudioStreamPlayback> stream;
-        auto const sons = gerarTodos();
+        std::array<apmf::detail::Ptr<audio::ISoundPlayer>, kSons> tocadores;
         try {
-            auto componente = apmf::GetProcessObject()->tryGetComponent("/com.amazon.kepler.audiostream");
-            auto modulo = componente ? componente.TryQueryInterface<audio::IAudioStream>() : nullptr;
-            if (!modulo) throw std::runtime_error("sem IAudioStream");
+            auto componente = apmf::GetProcessObject()->tryGetComponent("/com.amazon.kepler.soundplayer");
+            auto fabrica = componente ? componente.TryQueryInterface<audio::ISoundPlayerFactory>() : nullptr;
+            if (!fabrica) throw std::runtime_error("sem ISoundPlayerFactory");
             // Os tipos IDL são construídos pela string: as constantes viram símbolo indefinido.
-            audio::AudioConfig const config{kRate, audio::SampleFormat{"PCM_16_BIT"}, audio::ChannelMask{"MASK_MONO"},
-                                            audio::SampleLayout::INTERLEAVED};
             audio::AudioAttributes atributos{};
             atributos.contentType = audio::AudioContentType{"SONIFICATION"};
             atributos.usage = audio::AudioUsage{"MEDIA"};
             atributos.tag = audio::AudioStreamTag{""};
-            auto builder = modulo->makeAudioPlaybackBuilder();
-            builder->audioConfig(config);
-            builder->audioAttributes(atributos);
-            builder->framesPerBuffer(kFrames);
-            builder->bufferCount(kBuffers);
-            stream = builder->build();
-            stream->start();
-            // O 1º áudio de um stream novo sai deformado: gasta um bloco de silêncio.
-            std::vector<uint8_t> const silencio(kFrames * 2, 0);
-            stream->write({silencio.data(), silencio.size()});
+            auto const sons = gerarTodos();
+            for (int i = 0; i < kSons; i++) {
+                auto const caminho = "/tmp/foconativo-" + std::to_string(i) + ".wav";
+                gravarWav(caminho, sons[i]);
+                tocadores[i] = fabrica->makeSoundPlayer(caminho, atributos);
+            }
+            TMERROR("[FocoNativo] SoundPlayer pronto");
         } catch (std::exception const& e) {
-            TMERROR(std::string("[FocoNativo] stream: ") + e.what());
+            TMERROR(std::string("[FocoNativo] SoundPlayer: ") + e.what());
             return;
         }
+        std::optional<int> tocando;
         for (;;) {
-            Som som;
+            int som;
             {
                 std::unique_lock<std::mutex> trava(mutex_);
                 cv_.wait(trava, [this] { return pendente_.has_value(); });
-                som = *pendente_;
+                som = static_cast<int>(*pendente_);
                 pendente_.reset();
             }
             try {
-                auto const& pcm = sons[static_cast<int>(som)];
-                // Bloco a bloco: uma tecla nova corta o som atual em vez de esperar o fim.
-                for (size_t em = 0; em < pcm.size() && !temPendente(); em += kFrames * 2) {
-                    stream->write({pcm.data() + em, kFrames * 2});
-                }
+                // Uma tecla nova corta o som atual; stop() também volta o som ao começo.
+                if (tocando) tocadores[*tocando]->stop();
+                if (tocando != som) tocadores[som]->stop();
+                tocadores[som]->play();
+                tocando = som;
             } catch (std::exception const& e) {
-                TMERROR(std::string("[FocoNativo] write: ") + e.what());
+                TMERROR(std::string("[FocoNativo] play: ") + e.what());
             }
         }
-    }
-
-    bool temPendente() {
-        std::lock_guard<std::mutex> trava(mutex_);
-        return pendente_.has_value();
     }
 
     std::mutex mutex_;
