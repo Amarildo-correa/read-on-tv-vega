@@ -4,8 +4,13 @@ import {act, fireEvent, render} from '@testing-library/react-native';
 import {BotaoFoco} from '../src/components/BotaoFoco';
 import {TelaAjustes} from '../src/components/TelaAjustes';
 import {EVENTO_FOCO} from '../src/app/foco';
-import {MemoriaAjustes, valorDe} from '../src/domain/ajustes';
-import {AJUSTES} from '../src/domain/catalogo';
+import {
+  MemoriaAjustes,
+  escolhaDe,
+  marcadasDe,
+  valorDe,
+} from '../src/domain/ajustes';
+import {AJUSTES, VERSAO} from '../src/domain/catalogo';
 import {
   CHAVE_AJUSTES,
   gravarEscolhas,
@@ -68,9 +73,11 @@ describe('Configurações', () => {
         .map((b) => b.props.ativo);
 
     const antes = montar(memoria).tela;
-    expect(ativados(antes)).toEqual([false, false, true, false]);
+    expect(ativados(antes)).toEqual(AJUSTES.map((_, i) => i === 2));
     antes.unmount();
-    expect(ativados(montar(memoria).tela)).toEqual([true, false, false, false]);
+    expect(ativados(montar(memoria).tela)).toEqual(
+      AJUSTES.map((_, i) => i === 0),
+    );
   });
 
   it('o OK marca a opção e a escolha sobrevive à troca de destino', () => {
@@ -98,6 +105,33 @@ describe('Configurações', () => {
     memoria.carregar(lerEscolhas());
     await memoria.pronta;
     expect(memoria.escolhas).toEqual({som: 'desligado'});
+  });
+
+  it('na escolha múltipla o OK desmarca e marca, e a última fica', () => {
+    const conteudo = AJUSTES.find((a) => a.id === 'conteudo')!;
+    const ids = conteudo.opcoes.map((o) => o.id);
+    let escolhas: Record<string, string> = {};
+    const ok = (id: string) => {
+      escolhas = {conteudo: escolhaDe(conteudo, escolhas, id)};
+    };
+    expect(marcadasDe(conteudo, escolhas)).toEqual(ids);
+    ids.forEach(ok);
+    expect(marcadasDe(conteudo, escolhas)).toEqual(ids.slice(-1));
+    ok(ids[0]);
+    expect(marcadasDe(conteudo, escolhas)).toEqual([ids[0], ids[ids.length - 1]]);
+  });
+
+  it('mostra o texto de um item só de leitura, sem opções', () => {
+    const memoria = new MemoriaAjustes();
+    memoria.ultimo = AJUSTES.findIndex((a) => a.id === 'sobre');
+    const {tela} = montar(memoria);
+    expect(tela.getByText(VERSAO)).toBeTruthy();
+    expect(tela.queryAllByRole('radio')).toHaveLength(0);
+  });
+
+  it('a versão exibida é a do manifest', () => {
+    const manifest = require('fs').readFileSync('manifest.toml', 'utf8');
+    expect(manifest).toContain(`version = "${VERSAO}"`);
   });
 
   it('usa o padrão quando o salvo não serve', async () => {

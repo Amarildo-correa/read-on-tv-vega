@@ -76,7 +76,10 @@ const botao = (
   icone: BotaoTela['icone'],
 ): BotaoTela => ({id, rotulo, icone, aviso: AVISO_EM_DESENVOLVIMENTO});
 
-/** Configurações, na ordem da tela. Ajuste novo: uma entrada aqui. Ainda sem efeito no app. */
+/** A mesma do `manifest.toml` (há teste). */
+export const VERSAO = '0.1.0';
+
+/** Configurações, na ordem da tela. Item novo: uma entrada aqui. As escolhas ainda sem efeito. */
 export const AJUSTES: Ajuste[] = [
   {
     id: 'som',
@@ -118,6 +121,81 @@ export const AJUSTES: Ajuste[] = [
     opcoes: [
       {id: 'padrao', rotulo: 'Padrão'},
       {id: 'grande', rotulo: 'Grande'},
+    ],
+  },
+  {
+    id: 'ajuda',
+    rotulo: 'Ajuda',
+    titulo: 'Como usar o controle?',
+    apoio: 'Os atalhos do aplicativo.',
+    opcoes: [],
+    info: [
+      {
+        rotulo: 'Direcional e OK',
+        texto: 'O direcional move o foco. O OK abre a notícia escolhida.',
+      },
+      {
+        rotulo: 'Segurar OK',
+        texto: 'Numa notícia, abre o menu com mais ações.',
+      },
+      {
+        rotulo: 'Menu ☰',
+        texto: 'Vai para a navegação à esquerda e volta dela.',
+      },
+      {
+        rotulo: 'Voltar',
+        texto: 'Fecha o menu ou a notícia aberta.',
+      },
+    ],
+  },
+  {
+    id: 'conteudo',
+    rotulo: 'Preferência de conteúdo',
+    titulo: 'Quais assuntos você quer ver?',
+    apoio: 'Desmarque o que não interessa. Ao menos um fica marcado.',
+    multipla: true,
+    opcoes: Object.keys(EDITORIAS).map((id) => ({id, rotulo: EDITORIAS[id]})),
+  },
+  {
+    id: 'relatar',
+    rotulo: 'Relatar um problema',
+    titulo: 'Algo não funcionou?',
+    apoio: 'O aplicativo não envia relatos. Veja o que fazer.',
+    opcoes: [],
+    info: [
+      {
+        rotulo: 'Antes de tudo',
+        texto: 'Confira a internet da TV e abra o aplicativo de novo.',
+      },
+      {
+        rotulo: 'Erro numa notícia',
+        texto:
+          'Escreva para ouvidoria@ebc.com.br, a ouvidoria da Agência Brasil, com o título da matéria.',
+      },
+      {
+        rotulo: 'Falha no aplicativo',
+        texto: `Anote a versão (${VERSAO}), o que você fazia e o que apareceu na tela.`,
+      },
+    ],
+  },
+  {
+    id: 'sobre',
+    rotulo: 'Sobre',
+    titulo: 'Read on TV',
+    apoio: 'As notícias da Agência Brasil na TV.',
+    opcoes: [],
+    info: [
+      {rotulo: 'Versão', texto: VERSAO},
+      {
+        rotulo: 'Conteúdo',
+        texto:
+          'Agência Brasil, da Empresa Brasil de Comunicação (EBC). Fotos de agências parceiras têm direitos próprios.',
+      },
+      {
+        rotulo: 'Privacidade',
+        texto:
+          'Sem cadastro e sem coleta de dados pessoais. Suas preferências ficam só nesta TV.',
+      },
     ],
   },
 ];

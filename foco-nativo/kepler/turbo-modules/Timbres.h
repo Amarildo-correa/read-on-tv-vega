@@ -1,8 +1,8 @@
 #ifndef FOCONATIVO_TIMBRES_H
 #define FOCONATIVO_TIMBRES_H
 
-// Tema "mecânico": estalos de teclado mecânico, secos e curtos para não cansar, e o direcional
-// como o clique do botão esquerdo do mouse (aperta e solta). Só C++ padrão, sem nada do Vega: dá
+// Tema "mecânico": estalos de teclado mecânico, secos e curtos para não cansar, e o OK como o
+// clique do botão esquerdo do mouse (aperta e solta). Só C++ padrão, sem nada do Vega: dá
 // para gerar os WAV no PC e ouvir.
 
 #include <algorithm>
@@ -106,15 +106,15 @@ inline std::vector<int16_t> pcm(Onda const& onda, double pico) {
 inline std::array<std::vector<int16_t>, kSons> gerarTodos() {
     using namespace timbres;
 
-    // Direcional: o botão esquerdo do mouse. Aperta e, 65 ms depois, solta: mais agudo e mais
-    // fraco. O silêncio no começo é para o som não sumir no VVD.
-    Onda direcional(amostras(105));
-    microswitch(direcional, 12, 4500, 1600, 1.0, 0x2545F491u);
-    microswitch(direcional, 77, 5800, 2000, 0.6, 0x9E3779B9u);
+    // Direcional: uma tecla mecânica, aguda e curtíssima. O silêncio no começo é para o som não
+    // sumir no VVD.
+    Onda direcional(amostras(50));
+    banda(direcional, 12, 25, 3500, 8, 1.0);
 
-    // OK: uma tecla mecânica, aguda e curtíssima.
-    Onda ok(amostras(50));
-    banda(ok, 12, 25, 3500, 8, 1.0);
+    // OK: o botão esquerdo do mouse. Aperta e, 65 ms depois, solta: mais agudo e mais fraco.
+    Onda ok(amostras(90));
+    microswitch(ok, 0, 4500, 1600, 1.0, 0x2545F491u);
+    microswitch(ok, 65, 5800, 2000, 0.6, 0x9E3779B9u);
 
     // Voltar: uma tecla grande e grave, descendo e subindo.
     Onda voltar(amostras(100));
@@ -131,8 +131,8 @@ inline std::array<std::vector<int16_t>, kSons> gerarTodos() {
     Onda borda(amostras(80));
     tom(borda, 0, 80, 220, 170, 1.0, 4);
 
-    // Picos que igualam o volume percebido ao do tema anterior (medido no PC).
-    return {pcm(direcional, 0.75), pcm(ok, 0.25), pcm(voltar, 0.51), pcm(menu, 0.41), pcm(borda, 0.25)};
+    // O volume é do comando, não do timbre: o direcional baixo e o OK alto.
+    return {pcm(direcional, 0.22), pcm(ok, 0.85), pcm(voltar, 0.51), pcm(menu, 0.41), pcm(borda, 0.25)};
 }
 
 namespace timbres {

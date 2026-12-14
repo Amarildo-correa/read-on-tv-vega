@@ -59,7 +59,10 @@ export interface BotaoTela {
   aviso: string;
 }
 
-/** Ajuste de Configurações: uma entre várias opções; a primeira é o padrão. */
+/**
+ * Item de Configurações. Com opções, uma delas vale (a primeira é o padrão) ou, se
+ * `multipla`, várias, todas marcadas de início. Só de leitura, `opcoes` é vazia e há `info`.
+ */
 export interface Ajuste {
   id: string;
   /** Nome na coluna da esquerda. */
@@ -68,6 +71,8 @@ export interface Ajuste {
   titulo: string;
   apoio: string;
   opcoes: {id: string; rotulo: string}[];
+  multipla?: boolean;
+  info?: {rotulo: string; texto: string}[];
 }
 
 /** Tela de um destino da coluna: título e botões em coluna, ou os ajustes em duas colunas. */

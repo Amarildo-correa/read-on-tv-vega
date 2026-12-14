@@ -12,7 +12,13 @@ import {BotaoFoco} from './BotaoFoco';
 import {useEscolhaAdiada} from '../app/escolha';
 import {ContextoFoco} from '../app/foco';
 import {usePisca} from '../app/pisca';
-import {valorDe, type MemoriaAjustes} from '../domain/ajustes';
+import {
+  escolhaDe,
+  marcadasDe,
+  valorDe,
+  type Escolhas,
+  type MemoriaAjustes,
+} from '../domain/ajustes';
 import type {Ajuste} from '../domain/tipos';
 import {gravarEscolhas} from '../services/preferencias';
 import {cor, duracao, fonte, geo, tipo} from '../theme/tokens';
@@ -21,6 +27,10 @@ import {cor, duracao, fonte, geo, tipo} from '../theme/tokens';
 export const focoDoAjuste = (id: string): string => `ajuste:${id}`;
 export const focoDaOpcao = (ajuste: string, opcao: string): string =>
   `opcao:${ajuste}:${opcao}`;
+
+/** Opção por onde o foco entra: a marcada ou, na escolha múltipla, a 1ª; '' sem opções. */
+const entradaDe = (ajuste: Ajuste, escolhas: Escolhas): string =>
+  ajuste.multipla ? ajuste.opcoes[0]?.id ?? '' : valorDe(ajuste, escolhas);
 
 type Guia = React.ComponentRef<typeof TVFocusGuideView>;
 
@@ -62,6 +72,7 @@ interface PropsOpcao {
   id: string;
   rotulo: string;
   marcada: boolean;
+  multipla?: boolean;
   onFocar: () => void;
   onEscolher: (ajuste: string, opcao: string) => void;
 }
@@ -73,6 +84,7 @@ const Opcao = memo(function OpcaoLista(p: PropsOpcao) {
       foco={focoDaOpcao(p.ajuste, p.id)}
       rotulo={p.rotulo}
       marcado={p.marcada}
+      multipla={p.multipla}
       claro
       onFocus={p.onFocar}
       onPress={() => p.onEscolher(p.ajuste, p.id)}
@@ -104,10 +116,14 @@ export function TelaAjustes({titulo, ajustes, memoria, onFocar}: Props) {
     duracao.assentar,
   );
   const ajuste = ajustes[aplicada];
-  const marcada = valorDe(ajuste, escolhas);
+  const marcadas = ajuste.multipla
+    ? marcadasDe(ajuste, escolhas)
+    : [valorDe(ajuste, escolhas)];
   const pisca = usePisca(ajuste.id);
   const guiaLista = useDestino(focoDoAjuste(ajustes[vista].id));
-  const guiaOpcoes = useDestino(focoDaOpcao(ajuste.id, marcada));
+  const guiaOpcoes = useDestino(
+    focoDaOpcao(ajuste.id, entradaDe(ajuste, escolhas)),
+  );
 
   // Tela aberta antes de a leitura das escolhas salvas terminar.
   useEffect(() => {
@@ -129,7 +145,9 @@ export function TelaAjustes({titulo, ajustes, memoria, onFocar}: Props) {
   const focarMarcada = useCallback(
     (indice: number) => {
       const a = ajustes[indice];
-      foco?.pedir(focoDaOpcao(a.id, valorDe(a, memoria.escolhas)));
+      const entrada = entradaDe(a, memoria.escolhas);
+      // Item só de leitura: o foco fica (ou volta para) a lista.
+      foco?.pedir(entrada ? focoDaOpcao(a.id, entrada) : focoDoAjuste(a.id));
     },
     [ajustes, foco, memoria],
   );
@@ -163,13 +181,31 @@ export function TelaAjustes({titulo, ajustes, memoria, onFocar}: Props) {
 
   const escolherOpcao = useCallback(
     (id: string, opcao: string) => {
-      memoria.escolhas = {...memoria.escolhas, [id]: opcao};
+      const a = ajustes.find((item) => item.id === id)!;
+      memoria.escolhas = {
+        ...memoria.escolhas,
+        [id]: escolhaDe(a, memoria.escolhas, opcao),
+      };
       setEscolhas(memoria.escolhas);
       // Depois da leitura, para não apagar o que ainda não entrou na memória.
       memoria.pronta.then(() => gravarEscolhas(memoria.escolhas));
     },
-    [memoria],
+    [ajustes, memoria],
   );
+
+  const opcao = (o: Ajuste['opcoes'][number]) => (
+    <Opcao
+      key={`${ajuste.id}:${o.id}`}
+      ajuste={ajuste.id}
+      id={o.id}
+      rotulo={o.rotulo}
+      marcada={marcadas.indexOf(o.id) !== -1}
+      multipla={ajuste.multipla}
+      onFocar={aoFocarOpcao}
+      onEscolher={escolherOpcao}
+    />
+  );
+  const metade = Math.ceil(ajuste.opcoes.length / 2);
 
   return (
     <View style={estilos.tela}>
@@ -194,19 +230,29 @@ export function TelaAjustes({titulo, ajustes, memoria, onFocar}: Props) {
         <Animated.View style={[estilos.conteudo, {opacity: pisca}]}>
           <Text style={estilos.pergunta}>{ajuste.titulo}</Text>
           <Text style={estilos.apoio}>{ajuste.apoio}</Text>
-          <View style={estilos.opcoes} role="radiogroup">
-            {ajuste.opcoes.map((o) => (
-              <Opcao
-                key={`${ajuste.id}:${o.id}`}
-                ajuste={ajuste.id}
-                id={o.id}
-                rotulo={o.rotulo}
-                marcada={o.id === marcada}
-                onFocar={aoFocarOpcao}
-                onEscolher={escolherOpcao}
-              />
-            ))}
-          </View>
+          {ajuste.info ? (
+            <View style={estilos.info}>
+              {ajuste.info.map((b) => (
+                <View key={b.rotulo}>
+                  <Text style={estilos.infoRotulo}>{b.rotulo}</Text>
+                  <Text style={estilos.infoTexto}>{b.texto}</Text>
+                </View>
+              ))}
+            </View>
+          ) : ajuste.multipla ? (
+            <View style={estilos.grade}>
+              <View style={estilos.colunaGrade}>
+                {ajuste.opcoes.slice(0, metade).map(opcao)}
+              </View>
+              <View style={estilos.colunaGrade}>
+                {ajuste.opcoes.slice(metade).map(opcao)}
+              </View>
+            </View>
+          ) : (
+            <View style={estilos.opcoes} role="radiogroup">
+              {ajuste.opcoes.map(opcao)}
+            </View>
+          )}
         </Animated.View>
       </TVFocusGuideView>
     </View>
@@ -255,7 +301,7 @@ const estilos = StyleSheet.create({
     left: geo.ajustes.lista + geo.ajustes.recuo,
     top: 0,
     bottom: 0,
-    width: geo.ajustes.conteudo,
+    width: geo.ajustes.direita,
   },
   conteudo: {
     position: 'absolute',
@@ -264,12 +310,14 @@ const estilos = StyleSheet.create({
     top: geo.menuContexto.topo,
   },
   pergunta: {
+    maxWidth: geo.ajustes.conteudo,
     ...tipo.titulo,
     fontFamily: fonte.semi,
     color: cor.tinta,
     includeFontPadding: false,
   },
   apoio: {
+    maxWidth: geo.ajustes.conteudo,
     ...tipo.apoio,
     fontFamily: fonte.media,
     color: cor.suave,
@@ -281,5 +329,30 @@ const estilos = StyleSheet.create({
     // Da largura da maior opção; as outras esticam até ela.
     alignSelf: 'flex-start',
     rowGap: geo.ajustes.entreOpcoes,
+  },
+  /** Muitas opções: duas colunas, no passo dos botões para caberem na tela. */
+  grade: {
+    marginTop: geo.ajustes.vaoOpcoes,
+    flexDirection: 'row',
+    alignSelf: 'flex-start',
+    columnGap: geo.ajustes.entreColunas,
+  },
+  colunaGrade: {rowGap: vaoBotoes},
+  info: {
+    marginTop: geo.ajustes.vaoOpcoes,
+    maxWidth: geo.ajustes.conteudo,
+    rowGap: geo.ajustes.entreBlocos,
+  },
+  infoRotulo: {
+    ...tipo.apoio,
+    fontFamily: fonte.semi,
+    color: cor.tinta,
+    includeFontPadding: false,
+  },
+  infoTexto: {
+    ...tipo.apoio,
+    fontFamily: fonte.media,
+    color: cor.suave,
+    includeFontPadding: false,
   },
 });

@@ -87,7 +87,11 @@ export const geo = {
   ajustes: {
     lista: u(560),
     recuo: u(96),
+    /** Largura dos textos; a coluna da direita é maior, pelas opções em duas colunas. */
     conteudo: u(760),
+    direita: u(960),
+    entreColunas: u(48),
+    entreBlocos: u(32),
     vaoApoio: u(16),
     vaoOpcoes: u(64),
     /** Do maior rótulo do grupo ao check. */
