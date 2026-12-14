@@ -554,6 +554,7 @@ export function Inicio({navigation}: Props) {
           guiaRef={guiaColuna}
           ativo={navVista}
           aberta={colunaAberta}
+          comTitulo={destino.tela !== undefined}
           onFocarItem={aoFocarColuna}
           onEntrar={irParaPalco}
           onSairItem={aoSairColuna}
