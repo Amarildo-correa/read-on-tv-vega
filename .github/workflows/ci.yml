@@ -1,0 +1,31 @@
+# Lint, tipos e testes a cada push. O pacote do app pede o Vega SDK e não é gerado aqui.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            foco-nativo/package-lock.json
+      # Os tipos do módulo nativo vêm do `dist/`, que fica fora do Git.
+      - name: Tipos do módulo nativo
+        working-directory: foco-nativo
+        run: npm ci && npm run build:js
+      - run: npm ci
+      - run: npm run lint
+      - run: npx tsc --noEmit
+      - run: npm test -- --ci
