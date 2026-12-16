@@ -1,4 +1,4 @@
-import FastImage from '@amazon-devices/react-native-fast-image';
+import {Image} from 'react-native';
 import {criarAntecipador} from '../src/app/antecipacao';
 import {fotosAdiante} from '../src/domain/antecipacao';
 
@@ -32,14 +32,14 @@ describe('antecipação das fotos', () => {
     expect(fotosAdiante(linhas, 3, 3, () => 0, janela)).toEqual([]);
   });
 
-  it('pede cada foto uma vez, com prioridade baixa', () => {
+  it('pede cada foto uma vez', () => {
+    const prefetch = jest
+      .spyOn(Image, 'prefetch')
+      .mockResolvedValue(true);
     const antecipar = criarAntecipador();
     antecipar(['a']);
     antecipar(['a', 'b']);
     antecipar(['b']);
-    expect((FastImage.preload as jest.Mock).mock.calls).toEqual([
-      [[{uri: 'a', priority: 'low'}]],
-      [[{uri: 'b', priority: 'low'}]],
-    ]);
+    expect(prefetch.mock.calls).toEqual([['a'], ['b']]);
   });
 });

@@ -24,8 +24,6 @@ interface Props {
   indice: number;
   /** Cartão em que a linha estava da última vez (memória de posição). */
   colunaInicial: (linhaId: string) => number;
-  /** Linha em que o foco vai cair: as fotos dela baixam primeiro. */
-  prioritaria: boolean;
   acoes: AcoesCartao;
   onFocar: (
     item: CartaoVisao,
@@ -44,7 +42,6 @@ function TrilhoBase({
   linha,
   indice,
   colunaInicial,
-  prioritaria,
   acoes,
   onFocar,
 }: Props) {
@@ -66,10 +63,9 @@ function TrilhoBase({
         indice={index}
         acoes={acoes}
         onFocar={aoFocar}
-        prioritaria={prioritaria}
       />
     ),
-    [acoes, aoFocar, prioritaria],
+    [acoes, aoFocar],
   );
 
   return (

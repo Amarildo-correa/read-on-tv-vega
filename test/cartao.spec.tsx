@@ -1,6 +1,5 @@
-import FastImage from '@amazon-devices/react-native-fast-image';
 import React from 'react';
-import {DeviceEventEmitter} from 'react-native';
+import {DeviceEventEmitter, Image} from 'react-native';
 import {FocoNativo} from '@amazon-devices/foco-nativo';
 import {fireEvent, render} from '@testing-library/react-native';
 import {Cartao, ContextoMenu} from '../src/components/Cartao';
@@ -40,7 +39,7 @@ describe('Cartao', () => {
     jest.useRealTimers();
   });
 
-  it('mostra a foto da matéria com o FastImage', () => {
+  it('mostra a foto da matéria com o Image', () => {
     const uri = 'https://exemplo/foto.jpg';
     const tela = render(
       <Cartao
@@ -50,22 +49,9 @@ describe('Cartao', () => {
         onFocar={jest.fn()}
       />,
     );
-    const foto = tela.UNSAFE_getByType(FastImage);
-    expect(foto.props.source).toEqual({uri, priority: 'normal'});
-    expect(foto.props.resizeMode).toBe(FastImage.resizeMode.cover);
-  });
-
-  it('dá prioridade alta à foto da linha em que o foco vai cair', () => {
-    const tela = render(
-      <Cartao
-        item={{...item, imagem: 'https://exemplo/foto.jpg'}}
-        indice={0}
-        acoes={{abrir: jest.fn(), segurar: jest.fn()}}
-        onFocar={jest.fn()}
-        prioritaria
-      />,
-    );
-    expect(tela.UNSAFE_getByType(FastImage).props.source.priority).toBe('high');
+    const foto = tela.UNSAFE_getByType(Image);
+    expect(foto.props.source).toEqual({uri});
+    expect(foto.props.resizeMode).toBe('cover');
   });
 
   it('registra uma vez no nativo, ouve o foco por evento e trava o desenho com o menu aberto', () => {

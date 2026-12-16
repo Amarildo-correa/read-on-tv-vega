@@ -94,7 +94,7 @@ const botao = useBotao(id, escala.pressBotao, {onFocus, onBlur});
 **Listas:** tudo é `Carousel` (`@amazon-devices/vega-carousel`): as linhas são um vertical de `Trilho`s, cada um com o seu horizontal, e as abas são outro horizontal (`components/Abas.tsx`).
 - O `Carousel` só redesenha um item quando a chave dele muda. Estado que muda com o item montado vai por contexto (`ContextoAbas`), não pelo `renderItem`.
 - Quantos itens ficam montados está em `trilho`, `linhas` e `abas`, em `theme/tokens.ts`.
-- As fotos são `FastImage`. Ao focar um cartão, `app/antecipacao.ts` baixa as que vêm logo depois do que está montado; a janela sai de `trilho`, `linhas` e `antecipacao`.
+- As fotos são `Image` do `react-native` (`resizeMode="cover"`, sem prioridade). Ao focar um cartão, `app/antecipacao.ts` faz `Image.prefetch` das que vêm logo depois do que está montado; a janela sai de `trilho`, `linhas` e `antecipacao`.
 - Trocar de aba ou de destino desmonta as linhas. `domain/memoria.ts` guarda linha e cartão por aba, e a lista remonta na posição (`initialStartIndex`). Passe `initialStartIndex` só com valor fixo desde a montagem (`components/Linhas.tsx`): se mudar depois, os cartões se deslocam. O Topo não rola a lista: remonta na 1ª linha, com a mesma piscada da troca de aba (`pisca`).
 
 ## Convenções

@@ -1,6 +1,5 @@
-import FastImage from '@amazon-devices/react-native-fast-image';
 import React, {createContext, memo, useContext, useEffect} from 'react';
-import {Animated, Pressable, StyleSheet, Text, View} from 'react-native';
+import {Animated, Image, Pressable, StyleSheet, Text, View} from 'react-native';
 import {useConfirmacao} from '../app/confirmacao';
 import {useEscalaPress} from '../app/escalaPress';
 import {DESENHO, useFocavel} from '../app/foco';
@@ -21,7 +20,6 @@ interface Props {
   acoes: AcoesCartao;
   onFocar: (item: CartaoVisao, indice: number) => void;
   /** A foto passa na frente das outras. Vale o da montagem: o `Carousel` não redesenha. */
-  prioritaria?: boolean;
 }
 
 /** Id do cartão no controle de foco. */
@@ -39,7 +37,7 @@ export const ContextoMenu = createContext(false);
  * O OK encolhe o cartão (0,96). Com o menu de contexto aberto, ele volta ao tamanho e perde o
  * desenho de foco, mesmo com o OK ainda apertado e o foco ainda aqui.
  */
-function CartaoBase({item, indice, acoes, onFocar, prioritaria}: Props) {
+function CartaoBase({item, indice, acoes, onFocar}: Props) {
   const menuAberto = useContext(ContextoMenu);
   const foco = useFocavel(focoDoCartao(item.id), {
     onFocus: () => onFocar(item, indice),
@@ -88,16 +86,14 @@ function CartaoBase({item, indice, acoes, onFocar, prioritaria}: Props) {
         <View style={estilos.moldura}>
           <View style={estilos.foto}>
             {item.imagem !== '' && (
-              <FastImage
+              <Image
                 aria-hidden
-                source={{
-                  uri: item.imagem,
-                  priority: prioritaria
-                    ? FastImage.priority.high
-                    : FastImage.priority.normal,
-                }}
+                source={{uri: item.imagem}}
                 style={estilos.imagem}
-                resizeMode={FastImage.resizeMode.cover}
+                resizeMode="cover"
+                resizeMethod="resize"
+                fadeDuration={0}
+                progressiveRenderingEnabled
               />
             )}
           </View>

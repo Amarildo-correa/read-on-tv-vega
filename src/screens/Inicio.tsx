@@ -477,12 +477,11 @@ export function Inicio({navigation}: Props) {
         linha={item}
         indice={index}
         colunaInicial={colunaInicial}
-        prioritaria={index === (memoria.posicao(abaRef.current)?.linha ?? 0)}
         acoes={acoesCartao}
         onFocar={aoFocarCartao}
       />
     ),
-    [colunaInicial, acoesCartao, aoFocarCartao, memoria],
+    [colunaInicial, acoesCartao, aoFocarCartao],
   );
 
   const adaptadorLinhas = useMemo(() => criarAdaptador(linhas), [linhas]);
