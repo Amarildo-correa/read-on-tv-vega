@@ -16,7 +16,8 @@ import {Linhas} from '../components/Linhas';
 import {MenuContexto, focoDaAcao} from '../components/MenuContexto';
 import {Recado} from '../components/Recado';
 import {TelaAjustes, focoDoAjuste} from '../components/TelaAjustes';
-import {TelaBusca, focoDaTecla} from '../components/TelaBusca';
+import {TelaBusca} from '../components/TelaBusca';
+import {focoDaTecla} from '../app/buscaFoco';
 import {TelaDestino, focoDoBotao} from '../components/TelaDestino';
 import {TECLA_ENTRADA} from '../domain/busca';
 import {Trilho} from '../components/Trilho';
@@ -58,6 +59,11 @@ import type {PilhaRaiz} from '../App';
 type Props = StackScreenProps<PilhaRaiz, 'Inicio'>;
 
 /** Onde começa, a partir do foco, o que as listas ainda não montaram. */
+/** Saídas do teclado da Busca: a esquerda leva ao botão Busca da coluna de navegação. */
+const SAIDAS_BUSCA = {
+  esquerda: focoDoDestino(NAV.findIndex((n) => n.id === 'busca')),
+};
+
 const JANELA_ADIANTE = {
   primeiraLinha: listaLinhas.renderizadas - listaLinhas.deslocadas,
   linhas: antecipacao.linhas,
@@ -508,6 +514,7 @@ export function Inicio({navigation}: Props) {
             ) : destino.tela?.teclado ? (
               <TelaBusca
                 key={destino.id}
+                saidas={SAIDAS_BUSCA}
                 onAviso={avisar}
                 onFocar={aoFocarDestino}
               />

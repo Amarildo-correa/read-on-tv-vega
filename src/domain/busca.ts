@@ -102,8 +102,14 @@ function comando(modo: Modo, l: number): Tecla | null {
 /** Cada linha tem as teclas e, onde não há tecla, um vazio (`null`) de uma célula. */
 export type LinhaGrade = (Tecla | null)[];
 
-/** A grade inteira de um modo: 4 linhas de caracteres e a das ações de texto. */
+/** A grade inteira de um modo: 4 linhas de caracteres e a das ações de texto (calculada uma vez). */
 export function grade(modo: Modo): LinhaGrade[] {
+  return (CACHE_GRADE[modo] ??= montarGrade(modo));
+}
+
+const CACHE_GRADE: Partial<Record<Modo, LinhaGrade[]>> = {};
+
+function montarGrade(modo: Modo): LinhaGrade[] {
   const linhas: LinhaGrade[] = [0, 1, 2, 3].map((l) => [
     ...linhaDeChars(modo, l),
     comando(modo, l),
@@ -192,4 +198,127 @@ export function aplicar(texto: string, acao: AcaoTecla): string {
 /** O que o leitor de tela diz do texto digitado. */
 export function descreverTexto(texto: string): string {
   return texto === '' ? 'Nada digitado' : `Texto digitado: ${texto}`;
+}
+
+// --- Geometria: quem é vizinho de quem, para a navegação por código ---
+
+export type Direcao = 'cima' | 'baixo' | 'esquerda' | 'direita';
+
+/** Uma tecla da grade com a posição em células: `x` é a distância da borda esquerda. */
+export interface Celula {
+  id: string;
+  linha: number;
+  x: number;
+  largura: number;
+  /** O caractere que digita, ou '' se não for um (comandos). */
+  valor: string;
+}
+
+const CACHE_CELULAS: Partial<Record<Modo, Celula[]>> = {};
+
+/** As teclas de um modo com a posição de cada uma; o vazio da grade ocupa uma célula. */
+export function celulas(modo: Modo): Celula[] {
+  return (CACHE_CELULAS[modo] ??= grade(modo).flatMap((linha, l) => {
+    let x = 0;
+    const achadas: Celula[] = [];
+    for (const tecla of linha) {
+      const largura = tecla ? tecla.largura : 1;
+      if (tecla) {
+        achadas.push({
+          id: tecla.id,
+          linha: l,
+          x,
+          largura,
+          valor: tecla.acao.tipo === 'char' ? tecla.acao.valor : '',
+        });
+      }
+      x += largura;
+    }
+    return achadas;
+  }));
+}
+
+const FOLGA = 0.001;
+
+/** Entre as candidatas, a mais próxima do sentido: a de maior `x` à esquerda, a de menor à direita. */
+function maisPerto(
+  candidatas: Celula[],
+  direcao: 'esquerda' | 'direita',
+): Celula | undefined {
+  return candidatas.sort((a, b) =>
+    direcao === 'esquerda' ? b.x - a.x : a.x - b.x,
+  )[0];
+}
+
+/** A tecla da mesma linha que vem antes (←) ou depois (→) de `o`, ou undefined. */
+function naLinha(
+  todas: Celula[],
+  linha: number,
+  o: Celula,
+  direcao: 'esquerda' | 'direita',
+): Celula | undefined {
+  return maisPerto(
+    todas.filter(
+      (c) =>
+        c.linha === linha &&
+        (direcao === 'esquerda'
+          ? c.x + c.largura <= o.x + FOLGA
+          : c.x >= o.x + o.largura - FOLGA),
+    ),
+    direcao,
+  );
+}
+
+/**
+ * A tecla que o direcional alcança a partir de `id` dentro da grade, ou null na borda (ou no
+ * vazio). ←/→ ficam na linha; ↑/↓ vão à tecla da linha vizinha sob o centro de `id`.
+ */
+export function vizinho(
+  modo: Modo,
+  id: string,
+  direcao: Direcao,
+): string | null {
+  const todas = celulas(modo);
+  const o = todas.find((c) => c.id === id);
+  if (!o) {
+    return null;
+  }
+  if (direcao === 'esquerda' || direcao === 'direita') {
+    return naLinha(todas, o.linha, o, direcao)?.id ?? null;
+  }
+  const linha = o.linha + (direcao === 'cima' ? -1 : 1);
+  const centro = o.x + o.largura / 2;
+  return (
+    todas.find(
+      (c) => c.linha === linha && c.x <= centro && centro < c.x + c.largura,
+    )?.id ?? null
+  );
+}
+
+/**
+ * Como `vizinho` para ←/→, mas, se a linha não tem tecla naquele lado (o vazio do fim da
+ * linha do U), procura na linha de cima e depois na de baixo: do U vai-se ao &123.
+ */
+export function vizinhoLateral(
+  modo: Modo,
+  id: string,
+  direcao: 'esquerda' | 'direita',
+): string | null {
+  const todas = celulas(modo);
+  const o = todas.find((c) => c.id === id);
+  if (!o) {
+    return null;
+  }
+  for (const linha of [o.linha, o.linha - 1, o.linha + 1]) {
+    const achada = naLinha(todas, linha, o, direcao);
+    if (achada) {
+      return achada.id;
+    }
+  }
+  return null;
+}
+
+/** O caractere da tecla da grade `id` (a letra de uma faixa), ou ''. */
+export function valorDe(modo: Modo, id: string): string {
+  return celulas(modo).find((c) => c.id === id)?.valor ?? '';
 }
