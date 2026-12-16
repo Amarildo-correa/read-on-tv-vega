@@ -157,14 +157,23 @@ export const CASAS_FAIXA = 5;
 export const ehVariante = (id: string): boolean => id[0] === 'v';
 
 /** A casa da faixa como tecla: o rótulo em maiúscula, como no YouTube, e digita em minúscula. */
+const VARIANTES_CACHE = new Map<string, Tecla>();
+
+/** Com cache: o mesmo objeto para a mesma casa e valor, e o `memo` da `Tecla` se mantém. */
 export function teclaVariante(i: number, valor: string | undefined): Tecla {
-  return {
-    id: `v${i}`,
-    rotulo: valor ? valor.toUpperCase() : '',
-    aria: valor ? `Variante ${valor}` : '',
-    acao: {tipo: 'char', valor: valor ?? ''},
-    largura: 1,
-  };
+  const chave = `${i}|${valor ?? ''}`;
+  let tecla = VARIANTES_CACHE.get(chave);
+  if (!tecla) {
+    tecla = {
+      id: `v${i}`,
+      rotulo: valor ? valor.toUpperCase() : '',
+      aria: valor ? `Variante ${valor}` : '',
+      acao: {tipo: 'char', valor: valor ?? ''},
+      largura: 1,
+    };
+    VARIANTES_CACHE.set(chave, tecla);
+  }
+  return tecla;
 }
 
 /** Linha e coluna de uma tecla da grade pelo id. */

@@ -1,4 +1,4 @@
-import React, {memo} from 'react';
+import React, {memo, useMemo} from 'react';
 import {TVFocusGuideView} from '@amazon-devices/react-native-kepler';
 import {Tecla} from './Tecla';
 import {estilos} from './estilos';
@@ -20,6 +20,7 @@ interface Props {
   onSair: () => void;
 }
 
+const SEM_VARIANTES: string[] = [];
 const CASAS = Array.from({length: CASAS_FAIXA}, (_, i) => i);
 
 /**
@@ -37,11 +38,13 @@ export const Faixa = memo(function FaixaBusca({
   onSair,
 }: Props) {
   const ativa = useLido(faixa);
-  const variantes = ativa ? VARIANTES[ativa.letra] ?? [] : [];
+  const variantes = ativa ? VARIANTES[ativa.letra] ?? [] : SEM_VARIANTES;
+  const id = ativa?.id;
   // A faixa nasce na posição da letra de origem (as variantes só existem no modo de letras).
-  const origem = ativa
-    ? celulas('letras').find((c) => c.id === ativa.id)
-    : undefined;
+  const origem = useMemo(
+    () => (id ? celulas('letras').find((c) => c.id === id) : undefined),
+    [id],
+  );
   return (
     <TVFocusGuideView
       trapFocusUp

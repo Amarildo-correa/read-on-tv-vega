@@ -7,6 +7,7 @@
  * teclado (acima, abaixo, à direita) entra só pelo mapa de saídas.
  */
 import {
+  celulas,
   ehVariante,
   valorDe,
   VARIANTES,
@@ -86,4 +87,31 @@ export function destinoDe(
   return vizinho(modo, atual, direcao)
     ? null
     : alem(modo, atual, direcao, saidas);
+}
+
+const INTERESSANTES = new Map<Modo, Set<string>>();
+
+/**
+ * As teclas em que o direcional pode precisar de código: as das bordas (sem vizinho em algum
+ * lado) e as letras com variantes (↑ abre a faixa). Nas demais o Vega move o foco sozinho, e
+ * o tratador sai sem trabalho (com a faixa aberta ele sempre trata).
+ */
+export function precisaDeCodigo(modo: Modo, id: string): boolean {
+  let ids = INTERESSANTES.get(modo);
+  if (!ids) {
+    ids = new Set(
+      celulas(modo)
+        .filter(
+          (c) =>
+            (modo === 'letras' && VARIANTES[c.valor ?? ''] !== undefined) ||
+            (['cima', 'baixo'] as const).some((d) => !vizinho(modo, c.id, d)) ||
+            (['esquerda', 'direita'] as const).some(
+              (d) => !vizinho(modo, c.id, d),
+            ),
+        )
+        .map((c) => c.id),
+    );
+    INTERESSANTES.set(modo, ids);
+  }
+  return ids.has(id);
 }

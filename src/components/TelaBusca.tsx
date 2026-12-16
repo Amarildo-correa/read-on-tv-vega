@@ -16,13 +16,13 @@ import {ContextoFoco} from '../app/foco';
 import {
   destinoDe,
   focoDaTecla,
+  precisaDeCodigo,
   type Ativa,
   type Saidas,
 } from '../app/buscaFoco';
 import {
   aplicar,
   ehVariante,
-  valorDe,
   VARIANTES,
   type Direcao,
   type Modo,
@@ -103,11 +103,13 @@ export function TelaBusca({onAviso, onFocar, saidas: aoRedor}: Props) {
       if (ehVariante(tecla.id)) {
         return;
       }
-      const letra = valorDe(modoAtual.current, tecla.id);
-      const abre =
-        modoAtual.current === 'letras' &&
-        VARIANTES[letra] !== undefined &&
-        !calada.current;
+      // Só as letras com variantes abrem a faixa; nas outras teclas não há conta a fazer.
+      const {acao} = tecla;
+      const letra =
+        modoAtual.current === 'letras' && acao.tipo === 'char'
+          ? acao.valor
+          : '';
+      const abre = VARIANTES[letra] !== undefined && !calada.current;
       calada.current = false;
       faixa.definir(abre ? {id: tecla.id, letra} : null);
     },
@@ -153,6 +155,14 @@ export function TelaBusca({onAviso, onFocar, saidas: aoRedor}: Props) {
       const direcao = DIRECAO[evt.eventType];
       const origem = atual.current;
       if (evt.eventKeyAction !== 0 || !direcao || !origem) {
+        return;
+      }
+      // Meio do teclado, sem faixa: é só do Vega, o JS não faz nada.
+      if (
+        !faixa.ler() &&
+        !ehVariante(origem) &&
+        !precisaDeCodigo(modoAtual.current, origem)
+      ) {
         return;
       }
       const agora = Date.now();
