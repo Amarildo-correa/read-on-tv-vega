@@ -89,6 +89,13 @@ export const geo = {
   /** Topo do 2º grupo da coluna (Configurações, Conta). */
   navBase: u(846),
   tela_destino: {tituloX: u(28), passo: u(90)},
+  /** Busca: a célula do teclado (8 colunas), o topo dele (abaixo do texto) e os botões de ação. */
+  busca: {
+    tecla: {w: u(88), h: u(84)},
+    letra: u(40),
+    tecladoY: u(250),
+    pilula: {h: u(64), vao: u(12)},
+  },
   /** Configurações: a coluna dos ajustes, a divisória e a das opções. */
   ajustes: {
     lista: u(560),

@@ -246,7 +246,7 @@ export const NAV: Destino[] = [
     rotulo: 'Busca',
     grupo: 'meio',
     icone: 'busca',
-    tela: {titulo: 'Busca', botoes: [botao('pesquisar', 'Pesquisar', 'busca')]},
+    tela: {titulo: 'Busca', teclado: true},
   },
   {id: 'inicio', rotulo: 'Início', grupo: 'meio', icone: 'inicio'},
   {

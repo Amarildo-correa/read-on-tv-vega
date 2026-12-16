@@ -16,7 +16,9 @@ import {Linhas} from '../components/Linhas';
 import {MenuContexto, focoDaAcao} from '../components/MenuContexto';
 import {Recado} from '../components/Recado';
 import {TelaAjustes, focoDoAjuste} from '../components/TelaAjustes';
+import {TelaBusca, focoDaTecla} from '../components/TelaBusca';
 import {TelaDestino, focoDoBotao} from '../components/TelaDestino';
+import {TECLA_ENTRADA} from '../domain/busca';
 import {Trilho} from '../components/Trilho';
 import {TrocaDeView} from '../components/TrocaDeView';
 import {criarAdaptador} from '../app/adaptador';
@@ -161,6 +163,9 @@ export function Inicio({navigation}: Props) {
     return (): string => {
       if (destino.tela?.ajustes) {
         return focoDoAjuste(destino.tela.ajustes[memoriaAjustes.ultimo].id);
+      }
+      if (destino.tela?.teclado) {
+        return focoDaTecla(TECLA_ENTRADA);
       }
       if (destino.tela?.botoes) {
         return focoDoBotao(destino.tela.botoes[0].id);
@@ -498,6 +503,12 @@ export function Inicio({navigation}: Props) {
                 titulo={destino.tela.titulo}
                 ajustes={destino.tela.ajustes}
                 memoria={memoriaAjustes}
+                onFocar={aoFocarDestino}
+              />
+            ) : destino.tela?.teclado ? (
+              <TelaBusca
+                key={destino.id}
+                onAviso={avisar}
                 onFocar={aoFocarDestino}
               />
             ) : destino.tela ? (

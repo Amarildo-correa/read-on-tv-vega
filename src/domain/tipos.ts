@@ -49,7 +49,8 @@ export type NomeIcone =
   | 'voltar'
   | 'topo'
   | 'fechar'
-  | 'check';
+  | 'check'
+  | 'apagar';
 
 export interface BotaoTela {
   id: string;
@@ -93,11 +94,13 @@ export interface QrAjuste {
   endereco: string;
 }
 
-/** Tela de um destino da coluna: título e botões em coluna, ou os ajustes em duas colunas. */
+/** Tela de um destino da coluna: título e botões em coluna, os ajustes em duas colunas, ou o teclado da Busca. */
 export interface Tela {
   titulo: string;
   botoes?: BotaoTela[];
   ajustes?: Ajuste[];
+  /** Teclado desenhado pelo app, com o texto digitado à direita. */
+  teclado?: boolean;
 }
 
 /** Destino da coluna de navegação. Sem `tela`, o conteúdo é o do Início. */
