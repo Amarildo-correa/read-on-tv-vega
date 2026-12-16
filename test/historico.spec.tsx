@@ -7,6 +7,7 @@ import {
   lerHistorico,
   LIMITE_HISTORICO,
   TEXTO_GRAVACAO_RUIM,
+  TEXTO_SERVIDOR_FORA,
   type ItemHistorico,
 } from '../src/domain/historico';
 import {
@@ -35,6 +36,15 @@ describe('histórico de voz', () => {
     });
     expect(lista[1].falha).toBeUndefined();
     expect(lerHistorico(JSON.stringify(lista))).toEqual(lista);
+  });
+
+  it('com o servidor fora, registra o aviso próprio', () => {
+    const lista = acrescentar([], '1', '', TEXTO_SERVIDOR_FORA);
+    expect(lista[0]).toEqual({
+      id: '1',
+      texto: TEXTO_SERVIDOR_FORA,
+      falha: true,
+    });
   });
 
   it('lê o salvo e ignora o que estiver estragado', () => {

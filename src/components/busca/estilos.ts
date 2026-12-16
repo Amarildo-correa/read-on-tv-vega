@@ -56,7 +56,6 @@ export const estilos = StyleSheet.create({
     marginLeft: geo.busca.historico.vaoColuna,
     marginRight: geo.margemX,
     marginTop: geo.busca.tecladoY,
-    marginBottom: geo.margemY,
   },
   tituloHistorico: {
     ...tipo.historicoTitulo,

@@ -38,9 +38,8 @@ interface Lados {
 const ContextoLados = createContext<Lados>({});
 
 /**
- * Índice do 1º item que aparece na coluna agora: é onde o foco entra vindo do teclado, mesmo
- * com a lista rolada. Com o foco preso no 1º lugar é o item selecionado; nos últimos
- * `visiveis` a lista para de rolar e o foco desce, então o 1º da vista fica parado.
+ * Índice do item selecionado, que fica ancorado no 1º lugar da coluna (como nas linhas do
+ * Início): é onde o foco entra vindo do teclado, mesmo com a lista rolada.
  */
 export const primeiroVisivel = new Valor(0);
 
@@ -125,9 +124,9 @@ interface Props {
 
 /**
  * Histórico de pesquisa, na coluna à direita do teclado, do mais novo ao mais antigo. Um
- * `Carousel` vertical cuida do foco, da rolagem e da reciclagem: a seleção anda pela lista e
- * o foco fica preso no 1º lugar e o trilho rola; o foco só sai do lugar nos últimos `visiveis` itens. A saída é um `nextFocusLeft` nativo; o guia prende o resto. Sem
- * itens, não aparece.
+ * `Carousel` vertical, como as linhas do Início, cuida do foco, da rolagem e da reciclagem: o
+ * foco fica ancorado no 1º lugar e o trilho rola até o fim da lista. A saída é um
+ * `nextFocusLeft` nativo; o guia prende o resto. Sem itens, não aparece.
  */
 export const Historico = memo(function HistoricoBusca({
   onFocar,
@@ -144,17 +143,10 @@ export const Historico = memo(function HistoricoBusca({
   useEffect(() => {
     primeiroVisivel.definir(0);
   }, []);
-  const total = itens.length;
   const aoSelecionar = useCallback(
-    ({selectedIndex}: CarouselSelectionChangeEvent) => {
-      primeiroVisivel.definir(
-        Math.max(
-          0,
-          Math.min(selectedIndex, total - geo.busca.historico.visiveis),
-        ),
-      );
-    },
-    [total],
+    ({selectedIndex}: CarouselSelectionChangeEvent) =>
+      primeiroVisivel.definir(selectedIndex),
+    [],
   );
   const adaptador = useMemo(() => criarAdaptador(itens), [itens]);
   const lados = useMemo(() => ({esquerda: tag, onFocar}), [tag, onFocar]);
@@ -179,8 +171,7 @@ export const Historico = memo(function HistoricoBusca({
           renderItem={renderItem}
           orientation="vertical"
           containerStyle={estilos.listaHistorico}
-          selectionStrategy="pinned"
-          pinnedSelectedItemOffset="0%"
+          selectionStrategy="anchored"
           onSelectionChanged={aoSelecionar}
           itemStyle={ESTILO_LISTA}
           animationDuration={ANIMACAO_LISTA}

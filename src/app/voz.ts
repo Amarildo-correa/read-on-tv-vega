@@ -23,6 +23,7 @@ import {
 } from '@amazon-devices/security-manager-lib';
 import {emBase64, emWav} from '../domain/wav';
 import {carregarHistorico, guardarNoHistorico} from '../services/historicoVoz';
+import {TEXTO_SERVIDOR_FORA} from '../domain/historico';
 
 const MICROFONE = 'com.amazon.audio.privilege.microphone.access';
 const TAXA = 16000;
@@ -122,13 +123,21 @@ async function enviar(blocos: ArrayBuffer[]) {
     `volume máximo ${Math.max(...volumes.map((v) => v.medio)).toFixed(4)},`,
     `pico ${Math.max(...volumes.map((v) => v.pico)).toFixed(4)}`,
   );
-  const resposta = await fetch(PC, {
-    method: 'POST',
-    headers: {'Content-Type': 'text/plain'},
-    body: emBase64(wav),
-  });
+  let resposta: Awaited<ReturnType<typeof fetch>>;
+  try {
+    resposta = await fetch(PC, {
+      method: 'POST',
+      headers: {'Content-Type': 'text/plain'},
+      body: emBase64(wav),
+    });
+  } catch (e) {
+    log('servidor fora do ar:', mensagem(e));
+    await guardarNoHistorico('', TEXTO_SERVIDOR_FORA);
+    return;
+  }
   if (!resposta.ok) {
     log('o PC recusou o áudio:', resposta.status);
+    await guardarNoHistorico('', TEXTO_SERVIDOR_FORA);
     return;
   }
   const texto = await resposta.text();

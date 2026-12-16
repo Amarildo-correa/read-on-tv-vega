@@ -23,12 +23,15 @@ export function carregarHistorico(): Promise<void> {
     .catch((erro) => console.warn('histórico: falha ao ler', erro)));
 }
 
-/** Sem texto, entra o aviso de gravação ruim. */
-export async function guardarNoHistorico(texto: string): Promise<void> {
+/** Sem texto, entra um aviso: o de gravação ruim ou o `aviso` dado. */
+export async function guardarNoHistorico(
+  texto: string,
+  aviso?: string,
+): Promise<void> {
   // Depois da leitura, para não apagar o que já estava salvo.
   await carregarHistorico();
   const id = `${Date.now()}`;
-  historicoVoz.definir(acrescentar(historicoVoz.ler(), id, texto));
+  historicoVoz.definir(acrescentar(historicoVoz.ler(), id, texto, aviso));
   try {
     await AsyncStorage.setItem(
       CHAVE_HISTORICO,

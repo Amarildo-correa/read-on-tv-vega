@@ -86,8 +86,19 @@ export const geo = {
   traco: u(6),
   aba: {altura: u(67), padding: u(28), vao: u(12)},
   regua: u(2),
-  navItem: {w: u(320), h: u(84), padding: u(20), icone: u(48), vaoIcone: u(24), vao: u(12)},
-  menuContexto: {w: u(480), item: {w: u(320), h: u(84), passo: u(90)}, topo: u(324)},
+  navItem: {
+    w: u(320),
+    h: u(84),
+    padding: u(20),
+    icone: u(48),
+    vaoIcone: u(24),
+    vao: u(12),
+  },
+  menuContexto: {
+    w: u(480),
+    item: {w: u(320), h: u(84), passo: u(90)},
+    topo: u(324),
+  },
   /** Topo do 2º grupo da coluna (Configurações, Conta). */
   navBase: u(846),
   tela_destino: {tituloX: u(28), passo: u(90)},
@@ -99,8 +110,21 @@ export const geo = {
     /** Do começo da tecla ao começo da letra A (centrada na casa): alinha o título com ela. */
     recuoTitulo: u(30),
     pilula: {h: u(64), vao: u(12)},
-    /** Histórico: o vão entre o teclado e a coluna, o do título, o entre itens, o ícone e o respiro de cada item e quantos cabem na coluna (o foco só sai do 1º lugar nos últimos `visiveis`). */
-    historico: {vaoColuna: u(96), vao: u(16), entre: u(20), icone: u(40), recuoIcone: u(16), padV: u(12), item: u(116), visiveis: 4, lista: u(116) * 4 + u(20) * 3},
+    /**
+     * Histórico, na coluna à direita: o vão até o teclado, o do título, o entre itens, o ícone e
+     * o respiro de cada item. A coluna (`lista`) vai do topo do teclado ao pé da tela, menos
+     * o título.
+     */
+    historico: {
+      vaoColuna: u(96),
+      vao: u(16),
+      entre: u(20),
+      icone: u(40),
+      recuoIcone: u(16),
+      padV: u(12),
+      item: u(116),
+      lista: u(822),
+    },
   },
   /** Configurações: a coluna dos ajustes, a divisória e a das opções. */
   ajustes: {
