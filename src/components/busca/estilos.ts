@@ -65,7 +65,8 @@ export const estilos = StyleSheet.create({
     marginBottom: geo.busca.historico.vao,
   },
   listaHistorico: {width: '100%', height: geo.busca.historico.lista},
-  celulaHistorico: {width: '100%', height: geo.busca.historico.item},
+  /** Sem altura fixa: cada item tem a das suas 1 ou 2 linhas, e o vão é o mesmo entre todos. */
+  celulaHistorico: {width: '100%'},
   itemHistorico: {alignSelf: 'flex-start', maxWidth: '100%'},
   conteudoHistorico: {
     flexDirection: 'row',

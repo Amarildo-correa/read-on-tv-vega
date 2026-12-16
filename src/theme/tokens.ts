@@ -122,7 +122,6 @@ export const geo = {
       icone: u(40),
       recuoIcone: u(16),
       padV: u(12),
-      item: u(116),
       lista: u(822),
     },
   },
