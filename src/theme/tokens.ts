@@ -170,6 +170,11 @@ export const duracao = {
    * repetição da tecla segurada (~200 ms), para as abas do caminho não montarem.
    */
   assentar: 240,
+  /**
+   * Espera, em ms, antes de o esqueleto aparecer sobre uma troca que ainda não terminou. Fica
+   * acima de `assentar` mais a montagem: troca rápida mostra só o fundo, sem lampejo.
+   */
+  esqueleto: 450,
   /** Pedido de foco: intervalo entre tentativas e prazo total, em ms. */
   focoTentativa: 60,
   focoLimite: 3000,

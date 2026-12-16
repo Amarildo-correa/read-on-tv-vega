@@ -50,16 +50,36 @@ describe('troca de conteúdo com esqueleto', () => {
     const tela = render(desenhar('a', false));
     const coberta = () =>
       tela.queryByText('esqueleto', {includeHiddenElements: true}) !== null;
-    avancar(1000);
+    expect(coberta()).toBe(false);
+    avancar(449);
+    expect(coberta()).toBe(false);
+    avancar(1);
     expect(coberta()).toBe(true);
     tela.rerender(desenhar('a', true));
     expect(coberta()).toBe(true);
     avancar(100);
     expect(coberta()).toBe(false);
     tela.rerender(desenhar('b', true));
-    expect(coberta()).toBe(true);
     avancar(100);
     expect(coberta()).toBe(false);
+  });
+
+  it('troca rápida cobre só com o fundo, sem esqueleto', () => {
+    const desenhar = (chave: string, pronto: boolean) => (
+      <Cobertura chave={chave} pronto={pronto}>
+        <Text>esqueleto</Text>
+      </Cobertura>
+    );
+    const tela = render(desenhar('a', false));
+    avancar(200);
+    tela.rerender(desenhar('a', true));
+    avancar(100);
+    expect(
+      tela.queryByTestId('esqueleto', {includeHiddenElements: true}),
+    ).toBeNull();
+    expect(
+      tela.queryByText('esqueleto', {includeHiddenElements: true}),
+    ).toBeNull();
   });
 
   it('avisa quando o nó de um alvo entra e quando sai', () => {

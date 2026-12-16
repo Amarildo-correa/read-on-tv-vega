@@ -1,6 +1,6 @@
 import React, {useEffect, useState} from 'react';
 import {StyleSheet, View} from 'react-native';
-import {cor} from '../theme/tokens';
+import {cor, duracao} from '../theme/tokens';
 
 interface Props {
   /** O que está por baixo: muda a cada conteúdo novo. */
@@ -15,9 +15,24 @@ interface Props {
  * O esqueleto de uma área, por cima dela: fica enquanto o conteúdo não existe e só sai depois de
  * o novo ser desenhado (dois quadros), o que esconde o instante em que as duas camadas dos
  * focáveis aparecem juntas. Estático e sem foco. Ponha-o por último no pai.
+ *
+ * O esqueleto só aparece se a espera passar de `duracao.esqueleto`: antes disso a cobertura é só a
+ * cor do fundo (uma troca rápida não vira um lampejo de esqueleto), e depois fica à vista só
+ * enquanto algo de fato espera (rede ou montagem pesada).
  */
 export function Cobertura({chave, pronto, children}: Props) {
   const [revelada, setRevelada] = useState<string | null>(null);
+  const [mostrando, setMostrando] = useState<string | null>(null);
+  const coberta = !(pronto && revelada === chave);
+
+  useEffect(() => {
+    if (!coberta) {
+      setMostrando(null);
+      return;
+    }
+    const espera = setTimeout(() => setMostrando(chave), duracao.esqueleto);
+    return () => clearTimeout(espera);
+  }, [chave, coberta]);
 
   useEffect(() => {
     if (!pronto) {
@@ -30,7 +45,7 @@ export function Cobertura({chave, pronto, children}: Props) {
     return () => cancelAnimationFrame(quadro);
   }, [chave, pronto]);
 
-  if (pronto && revelada === chave) {
+  if (!coberta) {
     return null;
   }
   return (
@@ -39,7 +54,7 @@ export function Cobertura({chave, pronto, children}: Props) {
       pointerEvents="none"
       aria-hidden
       style={estilos.cobertura}>
-      {children}
+      {mostrando === chave ? children : null}
     </View>
   );
 }
