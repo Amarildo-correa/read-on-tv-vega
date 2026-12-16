@@ -16,6 +16,7 @@ export const Visor = memo(function VisorBusca({
       accessible
       aria-label={descreverTexto(texto)}
       aria-live="polite"
+      accessibilityHint="Mostra o que você digitou no teclado."
       style={estilos.visor}
       testID="busca-texto">
       <Text

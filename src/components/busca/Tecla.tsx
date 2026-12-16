@@ -4,7 +4,7 @@ import {Camadas} from '../Camadas';
 import {Icone} from '../Icone';
 import {useBotao} from '../../app/botao';
 import {focoDaTecla} from '../../app/buscaFoco';
-import type {Tecla as TeclaDados} from '../../domain/busca';
+import {dicaDe, type Tecla as TeclaDados} from '../../domain/busca';
 import {cor, escala, geo} from '../../theme/tokens';
 import {estilos} from './estilos';
 
@@ -65,6 +65,7 @@ export const Tecla = memo(function TeclaBusca({
       {...botao.props}
       role="button"
       aria-label={tecla.aria}
+      accessibilityHint={desativada ? undefined : dicaDe(tecla)}
       testID={`tecla-${tecla.id}`}
       focusable={!desativada}
       {...lados}

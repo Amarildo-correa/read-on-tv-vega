@@ -176,6 +176,30 @@ export function teclaVariante(i: number, valor: string | undefined): Tecla {
   return tecla;
 }
 
+/** A dica de uso que o leitor de tela fala depois do nome da tecla. */
+export function dicaDe(tecla: Tecla): string {
+  const {acao} = tecla;
+  switch (acao.tipo) {
+    case 'apagar':
+      return 'Aperte OK para apagar a última letra.';
+    case 'espaco':
+      return 'Aperte OK para inserir um espaço.';
+    case 'limpar':
+      return 'Aperte OK para apagar todo o texto.';
+    case 'modo':
+      return 'Aperte OK para trocar o tipo de teclado.';
+    case 'pesquisar':
+      return 'Aperte OK para pesquisar.';
+    default:
+      if (ehVariante(tecla.id)) {
+        return 'Aperte OK para digitar esta variante.';
+      }
+      return VARIANTES[acao.valor]
+        ? 'Aperte OK para digitar. Para cima, escolhe uma variante acentuada.'
+        : 'Aperte OK para digitar.';
+  }
+}
+
 /** Linha e coluna de uma tecla da grade pelo id. */
 export function posicaoDe(id: string): {linha: number; coluna: number} {
   const [l, c] = id.split('-').map(Number);
