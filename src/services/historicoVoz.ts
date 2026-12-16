@@ -23,6 +23,7 @@ export function carregarHistorico(): Promise<void> {
     .catch((erro) => console.warn('histórico: falha ao ler', erro)));
 }
 
+/** Sem texto, entra o aviso de gravação ruim. */
 export async function guardarNoHistorico(texto: string): Promise<void> {
   // Depois da leitura, para não apagar o que já estava salvo.
   await carregarHistorico();

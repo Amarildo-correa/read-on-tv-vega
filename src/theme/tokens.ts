@@ -46,6 +46,8 @@ export const tipo = {
   aba: {fontSize: u(36), lineHeight: u(67)},
   nav: {fontSize: u(36), lineHeight: u(84)},
   menuTitulo: {fontSize: u(30), lineHeight: u(40)},
+  historicoTitulo: {fontSize: u(40), lineHeight: u(52)},
+  historico: {fontSize: u(36), lineHeight: u(46)},
   logo: {fontSize: u(86), letterSpacing: u(-1.72)},
   recado: {fontSize: u(28), lineHeight: u(36)},
   erro: {fontSize: u(36), lineHeight: u(48)},
@@ -97,8 +99,8 @@ export const geo = {
     /** Do começo da tecla ao começo da letra A (centrada na casa): alinha o título com ela. */
     recuoTitulo: u(30),
     pilula: {h: u(64), vao: u(12)},
-    /** Histórico: o vão abaixo do teclado, o do título e a altura de cada item. */
-    historico: {topo: u(24), vao: u(8), item: u(60)},
+    /** Histórico: o vão entre o teclado e a coluna, o do título, o entre itens, o ícone e o respiro de cada item e quantos cabem na coluna (o foco só sai do 1º lugar nos últimos `visiveis`). */
+    historico: {vaoColuna: u(96), vao: u(16), entre: u(20), icone: u(40), recuoIcone: u(16), padV: u(12), item: u(116), visiveis: 4, lista: u(116) * 4 + u(20) * 3},
   },
   /** Configurações: a coluna dos ajustes, a divisória e a das opções. */
   ajustes: {

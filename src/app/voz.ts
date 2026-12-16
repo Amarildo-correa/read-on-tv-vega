@@ -111,7 +111,8 @@ async function gravar(): Promise<ArrayBuffer[]> {
 /** Manda o áudio ao PC, que responde com a transcrição; ela entra no histórico. */
 async function enviar(blocos: ArrayBuffer[]) {
   if (blocos.length === 0) {
-    log('nenhum som: nada enviado');
+    log('nenhum som: gravação ruim');
+    await guardarNoHistorico('');
     return;
   }
   const volumes = blocos.map((b) => medir(b));
@@ -126,8 +127,12 @@ async function enviar(blocos: ArrayBuffer[]) {
     headers: {'Content-Type': 'text/plain'},
     body: emBase64(wav),
   });
-  const texto = resposta.ok ? await resposta.text() : '';
-  log('resposta do PC:', resposta.status, texto);
+  if (!resposta.ok) {
+    log('o PC recusou o áudio:', resposta.status);
+    return;
+  }
+  const texto = await resposta.text();
+  log('resposta do PC:', resposta.status, texto || '(vazio: gravação ruim)');
   await guardarNoHistorico(texto);
 }
 

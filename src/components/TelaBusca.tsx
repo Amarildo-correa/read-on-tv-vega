@@ -9,7 +9,7 @@ import {findNodeHandle, View} from 'react-native';
 import {useTVEventHandler} from '@amazon-devices/react-native-kepler';
 import {Faixa} from './busca/Faixa';
 import {Grade} from './busca/Grade';
-import {Historico} from './busca/Historico';
+import {Historico, primeiroVisivel} from './busca/Historico';
 import {estilos} from './busca/estilos';
 import {Visor} from './busca/Visor';
 import {useValor} from '../app/entrada';
@@ -25,7 +25,7 @@ import {
 import {
   aplicar,
   ehVariante,
-  TECLA_BASE,
+  TECLA_BORDA,
   VARIANTES,
   type Direcao,
   type Modo,
@@ -61,7 +61,7 @@ interface Props {
 }
 
 /**
- * Busca: o texto digitado em tamanho de título no topo e, abaixo, o teclado. O teclado é do
+ * Busca: o texto digitado em tamanho de título no topo e, abaixo, o teclado e, à direita dele, o histórico de voz. O teclado é do
  * app (não o nativo do Vega): o foco direcional anda pela grade e o OK digita. O texto e a
  * faixa de variantes ficam em `Valor`s fora do React, e a tela só redesenha ao trocar de modo.
  * Esta tela só orquestra: o desenho é de `components/busca/` e o destino do foco, de
@@ -177,16 +177,16 @@ export function TelaBusca({onAviso, onFocar, saidas: aoRedor}: Props) {
         return;
       }
       ultima.current = {tipo: evt.eventType, quando: agora};
-      // O histórico fica logo abaixo do teclado; vazio, vale a saída declarada.
-      const [recente] = historicoVoz.ler();
+      // O histórico fica na coluna à direita do teclado; vazio, vale a saída declarada.
+      // Entra no 1º item que aparece na coluna, não no 1º da lista, que pode estar rolado.
+      const lista = historicoVoz.ler();
+      const recente = lista[Math.min(primeiroVisivel.ler(), lista.length - 1)];
       const rumo = destinoDe(
         modoAtual.current,
         origem,
         faixa.ler(),
         direcao,
-        recente
-          ? {...saidas, baixo: focoDoHistorico(recente.id)}
-          : saidas,
+        recente ? {...saidas, direita: focoDoHistorico(recente.id)} : saidas,
       );
       if (rumo && 'foco' in rumo) {
         controle?.pedir(rumo.foco);
@@ -217,11 +217,7 @@ export function TelaBusca({onAviso, onFocar, saidas: aoRedor}: Props) {
           onSair={aoSair}
         />
       </View>
-      <Historico
-        onFocar={onFocar}
-        cima={focoDaTecla(TECLA_BASE)}
-        esquerda={saidas.esquerda}
-      />
+      <Historico onFocar={onFocar} esquerda={focoDaTecla(TECLA_BORDA)} />
     </View>
   );
 }

@@ -6,7 +6,7 @@ export const LARGURA_TECLADO = geo.busca.tecla.w * COLUNAS;
 
 /** Estilos da Busca, num só lugar: as peças em `components/busca/` e a tela os compartilham. */
 export const estilos = StyleSheet.create({
-  tela: {flex: 1},
+  tela: {flex: 1, flexDirection: 'row'},
   visor: {
     position: 'absolute',
     left: geo.tela_destino.tituloX + geo.busca.recuoTitulo,
@@ -53,23 +53,35 @@ export const estilos = StyleSheet.create({
   },
   historico: {
     flex: 1,
-    marginLeft: geo.tela_destino.tituloX + geo.busca.recuoTitulo,
+    marginLeft: geo.busca.historico.vaoColuna,
     marginRight: geo.margemX,
-    marginTop: geo.busca.historico.topo,
+    marginTop: geo.busca.tecladoY,
     marginBottom: geo.margemY,
   },
   tituloHistorico: {
-    ...tipo.apoio,
+    ...tipo.historicoTitulo,
     fontFamily: fonte.semi,
-    color: cor.cinzaEscuro,
+    color: cor.tinta,
     includeFontPadding: false,
     marginBottom: geo.busca.historico.vao,
   },
-  listaHistorico: {flex: 1},
-  itemHistorico: {height: geo.busca.historico.item},
-  conteudoHistorico: {flex: 1, justifyContent: 'center'},
+  listaHistorico: {width: '100%', height: geo.busca.historico.lista},
+  celulaHistorico: {width: '100%', height: geo.busca.historico.item},
+  itemHistorico: {alignSelf: 'flex-start', maxWidth: '100%'},
+  conteudoHistorico: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    columnGap: geo.busca.historico.recuoIcone,
+    paddingVertical: geo.busca.historico.padV,
+    paddingHorizontal: geo.busca.historico.recuoIcone,
+  },
+  /** Alinha o ícone com o centro da 1ª linha do texto. */
+  iconeHistorico: {
+    marginTop: (tipo.historico.lineHeight - geo.busca.historico.icone) / 2,
+  },
   textoHistorico: {
-    ...tipo.menuTitulo,
+    ...tipo.historico,
+    flexShrink: 1,
     fontFamily: fonte.semi,
     includeFontPadding: false,
   },

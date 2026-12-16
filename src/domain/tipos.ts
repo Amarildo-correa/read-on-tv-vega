@@ -50,7 +50,8 @@ export type NomeIcone =
   | 'topo'
   | 'fechar'
   | 'check'
-  | 'apagar';
+  | 'apagar'
+  | 'historico';
 
 export interface BotaoTela {
   id: string;

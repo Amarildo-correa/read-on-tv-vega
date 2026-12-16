@@ -6,6 +6,7 @@ import {
   acrescentar,
   lerHistorico,
   LIMITE_HISTORICO,
+  TEXTO_GRAVACAO_RUIM,
   type ItemHistorico,
 } from '../src/domain/historico';
 import {
@@ -15,15 +16,25 @@ import {
 } from '../src/services/historicoVoz';
 
 describe('histórico de voz', () => {
-  it('o mais novo vem primeiro, sem vazios e com limite', () => {
+  it('o mais novo vem primeiro, com limite', () => {
     let lista: ItemHistorico[] = acrescentar([], '1', ' tá  me ouvindo ');
     expect(lista).toEqual([{id: '1', texto: 'tá me ouvindo'}]);
-    expect(acrescentar(lista, '2', '  ')).toBe(lista);
     for (let i = 2; i < 40; i++) {
       lista = acrescentar(lista, `${i}`, `texto ${i}`);
     }
     expect(lista).toHaveLength(LIMITE_HISTORICO);
     expect(lista[0].id).toBe('39');
+  });
+
+  it('sem texto, registra o aviso de gravação ruim', () => {
+    const lista = acrescentar(acrescentar([], '1', 'economia'), '2', '  ');
+    expect(lista[0]).toEqual({
+      id: '2',
+      texto: TEXTO_GRAVACAO_RUIM,
+      falha: true,
+    });
+    expect(lista[1].falha).toBeUndefined();
+    expect(lerHistorico(JSON.stringify(lista))).toEqual(lista);
   });
 
   it('lê o salvo e ignora o que estiver estragado', () => {
@@ -45,5 +56,7 @@ describe('histórico de voz', () => {
     expect(lerHistorico(await AsyncStorage.getItem(CHAVE_HISTORICO))).toEqual(
       historicoVoz.ler(),
     );
+    await act(() => guardarNoHistorico(''));
+    expect(tela.getByLabelText(TEXTO_GRAVACAO_RUIM).props.focusable).toBe(true);
   });
 });

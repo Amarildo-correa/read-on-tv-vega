@@ -90,6 +90,14 @@ const FORMAS: Record<NomeIcone, {formas: Forma[]; contorno?: number; sempreConto
       {tipo: 'path', d: 'M12.5 9.5l5 5M17.5 9.5l-5 5'},
     ],
   },
+  historico: {
+    sempreContorno: true,
+    formas: [
+      {tipo: 'path', d: 'M3 12a9 9 0 1 0 2.6-6.4'},
+      {tipo: 'path', d: 'M3 4v5h5'},
+      {tipo: 'path', d: 'M12 7.5V12l3 2'},
+    ],
+  },
 };
 
 interface Props {
