@@ -15,7 +15,11 @@ export interface PropsTecla {
   onSair: () => void;
   /** Tag da 1ª casa da faixa: o ↑ das letras com variantes vai nativo para ela, antes de o Vega escolher a tecla de cima. */
   acima?: number;
-  /** Casa da faixa sem uso: não ocupa lugar nem recebe foco. */
+  /**
+   * Casa da faixa sem uso: largura 0, não ocupa lugar. Continua `focusable` de propósito: trocar
+   * esse prop com a view montada nem sempre chega ao nativo no Stick, e a faixa abria sem ter
+   * onde receber o foco. Só o layout muda; as pontas da faixa são de `destinoDe`.
+   */
   desativada?: boolean;
 }
 
@@ -67,7 +71,6 @@ export const Tecla = memo(function TeclaBusca({
       aria-label={tecla.aria}
       accessibilityHint={desativada ? undefined : dicaDe(tecla)}
       testID={`tecla-${tecla.id}`}
-      focusable={!desativada}
       {...lados}
       onPress={() => onTecla(tecla)}>
       <Animated.View

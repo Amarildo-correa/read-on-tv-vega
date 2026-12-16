@@ -132,9 +132,17 @@ export function TelaBusca({onAviso, onFocar, saidas: aoRedor}: Props) {
   }, [onAviso, controle]);
 
   useEffect(() => {
-    const no = controle?.no(focoDaTecla('v0'));
-    setAcima((no && findNodeHandle(no)) || undefined);
+    const v0 = focoDaTecla('v0');
+    // O nó da 1ª casa pode registrar (ou ganhar tag nativa) depois deste efeito: confere de novo
+    // a cada registro dele, em vez de ler uma vez só.
+    const ler = () => {
+      const no = controle?.no(v0);
+      setAcima((no && findNodeHandle(no)) || undefined);
+    };
+    ler();
+    const parar = controle?.ouvirNos((id) => id === v0 && ler());
     return () => {
+      parar?.();
       if (saida.current) {
         clearTimeout(saida.current);
       }
