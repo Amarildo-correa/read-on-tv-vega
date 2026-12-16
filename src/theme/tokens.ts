@@ -93,7 +93,7 @@ export const geo = {
   busca: {
     tecla: {w: u(88), h: u(84)},
     letra: u(40),
-    tecladoY: u(250),
+    tecladoY: u(190),
     pilula: {h: u(64), vao: u(12)},
   },
   /** Configurações: a coluna dos ajustes, a divisória e a das opções. */
