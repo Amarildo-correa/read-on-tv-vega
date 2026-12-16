@@ -82,6 +82,24 @@ describe('troca de conteúdo com esqueleto', () => {
     ).toBeNull();
   });
 
+  it('tecla segurada: a espera conta do começo e o esqueleto fica quando a escolha assenta', () => {
+    const desenhar = (chave: string) => (
+      <Cobertura chave={chave} pronto={false}>
+        <Text>esqueleto</Text>
+      </Cobertura>
+    );
+    const tela = render(desenhar('a'));
+    const coberta = () =>
+      tela.queryByText('esqueleto', {includeHiddenElements: true}) !== null;
+    avancar(400);
+    expect(coberta()).toBe(false);
+    tela.rerender(desenhar('b'));
+    avancar(50);
+    expect(coberta()).toBe(true);
+    tela.rerender(desenhar('c'));
+    expect(coberta()).toBe(true);
+  });
+
   it('avisa quando o nó de um alvo entra e quando sai', () => {
     const controle = new ControleFoco({handle: () => 1, focar: jest.fn()});
     const presente: boolean[] = [];

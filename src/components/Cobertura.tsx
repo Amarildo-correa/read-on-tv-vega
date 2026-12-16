@@ -16,23 +16,24 @@ interface Props {
  * o novo ser desenhado (dois quadros), o que esconde o instante em que as duas camadas dos
  * focáveis aparecem juntas. Estático e sem foco. Ponha-o por último no pai.
  *
- * O esqueleto só aparece se a espera passar de `duracao.esqueleto`: antes disso a cobertura é só a
- * cor do fundo (uma troca rápida não vira um lampejo de esqueleto), e depois fica à vista só
- * enquanto algo de fato espera (rede ou montagem pesada).
+ * O esqueleto só aparece se a cobertura durar mais de `duracao.esqueleto`, contado do começo da
+ * cobertura (não zera a cada toque nem quando a escolha assenta): um toque curto é só a cor do
+ * fundo, a "piscada seca"; tecla segurada, rede ou montagem pesada mostram o esqueleto, que
+ * monta uma vez e fica até o conteúdo ser desenhado.
  */
 export function Cobertura({chave, pronto, children}: Props) {
   const [revelada, setRevelada] = useState<string | null>(null);
-  const [mostrando, setMostrando] = useState<string | null>(null);
+  const [mostrando, setMostrando] = useState(false);
   const coberta = !(pronto && revelada === chave);
 
   useEffect(() => {
     if (!coberta) {
-      setMostrando(null);
+      setMostrando(false);
       return;
     }
-    const espera = setTimeout(() => setMostrando(chave), duracao.esqueleto);
+    const espera = setTimeout(() => setMostrando(true), duracao.esqueleto);
     return () => clearTimeout(espera);
-  }, [chave, coberta]);
+  }, [coberta]);
 
   useEffect(() => {
     if (!pronto) {
@@ -54,7 +55,7 @@ export function Cobertura({chave, pronto, children}: Props) {
       pointerEvents="none"
       aria-hidden
       style={estilos.cobertura}>
-      {mostrando === chave ? children : null}
+      {mostrando ? children : null}
     </View>
   );
 }

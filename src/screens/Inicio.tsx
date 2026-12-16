@@ -584,7 +584,9 @@ export function Inicio({navigation}: Props) {
           <Animated.View
             style={[estilos.palco, {transform: [{translateX: empurra}]}]}>
             <View style={estilos.guia}>
-              <EsqueletoDestino forma={formaDe(NAV[navVista].tela)} />
+              <EsqueletoDestino
+                forma={navPronta ? formaDe(NAV[navVista].tela) : 'inicio'}
+              />
             </View>
           </Animated.View>
         </Cobertura>
