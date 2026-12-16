@@ -6,14 +6,14 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import {Animated, StyleSheet, Text, View} from 'react-native';
+import {StyleSheet, Text, View} from 'react-native';
 import {TVFocusGuideView} from '@amazon-devices/react-native-kepler';
 import {BotaoFoco} from './BotaoFoco';
 import {Rolagem} from './Rolagem';
 import {CartaoQr} from './CartaoQr';
 import {useEscolhaAdiada} from '../app/escolha';
 import {ContextoFoco} from '../app/foco';
-import {usePisca} from '../app/pisca';
+import {Pisca} from './Pisca';
 import {valorDe, type Escolhas, type MemoriaAjustes} from '../domain/ajustes';
 import {VERSAO} from '../domain/catalogo';
 import {
@@ -131,7 +131,6 @@ export function TelaAjustes({titulo, ajustes, memoria, onFocar}: Props) {
   );
   const ajuste = ajustes[aplicada];
   const marcada = valorDe(ajuste, escolhas);
-  const pisca = usePisca(ajuste.id);
   const guiaLista = useDestino(focoDoAjuste(ajustes[vista].id));
   // Id do item só de leitura cuja página não cabe (tem barra de rolagem).
   const [rolavel, setRolavel] = useState('');
@@ -239,7 +238,7 @@ export function TelaAjustes({titulo, ajustes, memoria, onFocar}: Props) {
       <TVFocusGuideView ref={guiaOpcoes} style={estilos.direita}>
         {ajuste.info ? (
           // Só de leitura: uma página centrada que rola pela barra, o único focável.
-          <Animated.View style={[estilos.pagina, {opacity: pisca}]}>
+          <View style={estilos.pagina}>
             <Rolagem
               key={ajuste.id}
               foco={focoDaBarra(ajuste.id)}
@@ -275,9 +274,10 @@ export function TelaAjustes({titulo, ajustes, memoria, onFocar}: Props) {
                 </View>
               </View>
             </Rolagem>
-          </Animated.View>
+            <Pisca chave={ajuste.id} />
+          </View>
         ) : (
-          <Animated.View style={[estilos.conteudo, {opacity: pisca}]}>
+          <View style={estilos.conteudo}>
             <Text style={estilos.pergunta}>{ajuste.titulo}</Text>
             <Text style={estilos.apoio}>{ajuste.apoio}</Text>
             <View style={estilos.opcoes} role="radiogroup">
@@ -293,7 +293,8 @@ export function TelaAjustes({titulo, ajustes, memoria, onFocar}: Props) {
                 />
               ))}
             </View>
-          </Animated.View>
+            <Pisca chave={ajuste.id} />
+          </View>
         )}
       </TVFocusGuideView>
     </View>

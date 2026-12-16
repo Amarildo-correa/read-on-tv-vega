@@ -26,7 +26,7 @@ import {criarAdaptador} from '../app/adaptador';
 import {criarAntecipador} from '../app/antecipacao';
 import {useColuna} from '../app/coluna';
 import {useEscolhaAdiada} from '../app/escolha';
-import {usePisca} from '../app/pisca';
+import {Pisca} from '../components/Pisca';
 import {ContextoFoco, useControleFoco} from '../app/foco';
 import {useMaterias} from '../app/materias';
 import {useMenuContexto} from '../app/menuContexto';
@@ -120,11 +120,6 @@ export function Inicio({navigation}: Props) {
     abrir: abrirColuna,
     aoSair: aoSairColuna,
   } = useColuna(estaNaColuna);
-
-  // Piscada ao trocar a aba ou remontar as linhas do começo: elas apagam e voltam.
-  const pisca = usePisca(`${abaSel}:${volta}`);
-  // E ao trocar o item da coluna (Início, Busca, Biblioteca...): tudo o que o palco mostra apaga e volta.
-  const piscaDestino = usePisca(NAV[navIdx].id);
 
   // Vindo do palco, o foco entra na coluna pelo item do destino atual, não pelo mais próximo.
   useEffect(() => {
@@ -507,69 +502,71 @@ export function Inicio({navigation}: Props) {
         <Animated.View
           style={[estilos.palco, {transform: [{translateX: empurra}]}]}>
           <TVFocusGuideView ref={palco} autoFocus style={estilos.guia}>
-            <Animated.View style={[estilos.guia, {opacity: piscaDestino}]}>
-              {destino.tela?.ajustes ? (
-                <TelaAjustes
-                  key={destino.id}
-                  titulo={destino.tela.titulo}
-                  ajustes={destino.tela.ajustes}
-                  memoria={memoriaAjustes}
-                  onFocar={aoFocarDestino}
-                />
-              ) : destino.tela?.teclado ? (
-                <TelaBusca
-                  key={destino.id}
-                  saidas={SAIDAS_BUSCA}
-                  onAviso={avisar}
-                  onFocar={aoFocarDestino}
-                />
-              ) : destino.tela ? (
-                <TelaDestino
-                  key={destino.id}
-                  tela={destino.tela}
-                  onAviso={avisar}
-                  onFocar={aoFocarDestino}
-                />
-              ) : (
-                <>
-                  <Animated.View style={[estilos.linhas, {opacity: pisca}]}>
-                    {carga.fase === 'carregando' && <Esqueleto />}
-                    {carga.fase === 'erro' && (
-                      <Erro motivo={carga.motivo} onTentar={carregar} />
-                    )}
-                    {carga.fase === 'pronta' && (
-                      <ContextoMenu.Provider value={itemMenu !== null}>
-                        <Linhas
-                          key={`${aba.id}:${volta}`}
-                          uniqueId={`linhas-${aba.id}`}
-                          dataAdapter={adaptadorLinhas}
-                          renderItem={renderLinha}
-                          inicial={memoria.posicao(aba.id)?.linha ?? 0}
-                        />
-                      </ContextoMenu.Provider>
-                    )}
-                  </Animated.View>
-                  {/* Depois das linhas: o cabeçalho opaco cobre os cartões que rolam para cima. Dentro do guia do palco (o ↓ alcança os cartões), mas fixo na tela: cancela o empurrão. */}
-                  <Animated.View
-                    pointerEvents="box-none"
-                    style={[
-                      estilos.cabecalho,
-                      {transform: [{translateX: recua}]},
-                    ]}>
-                    <Abas
-                      selecionada={abaVista}
-                      onSelecionar={escolherAba}
-                      onFocar={aoFocarAba}
-                      onEntrar={entrarNaAba}
-                      coluna={colunaAberta}
-                    />
-                  </Animated.View>
-                </>
-              )}
-            </Animated.View>
+            {destino.tela?.ajustes ? (
+              <TelaAjustes
+                key={destino.id}
+                titulo={destino.tela.titulo}
+                ajustes={destino.tela.ajustes}
+                memoria={memoriaAjustes}
+                onFocar={aoFocarDestino}
+              />
+            ) : destino.tela?.teclado ? (
+              <TelaBusca
+                key={destino.id}
+                saidas={SAIDAS_BUSCA}
+                onAviso={avisar}
+                onFocar={aoFocarDestino}
+              />
+            ) : destino.tela ? (
+              <TelaDestino
+                key={destino.id}
+                tela={destino.tela}
+                onAviso={avisar}
+                onFocar={aoFocarDestino}
+              />
+            ) : (
+              <>
+                <View style={estilos.linhas}>
+                  {carga.fase === 'carregando' && <Esqueleto />}
+                  {carga.fase === 'erro' && (
+                    <Erro motivo={carga.motivo} onTentar={carregar} />
+                  )}
+                  {carga.fase === 'pronta' && (
+                    <ContextoMenu.Provider value={itemMenu !== null}>
+                      <Linhas
+                        key={`${aba.id}:${volta}`}
+                        uniqueId={`linhas-${aba.id}`}
+                        dataAdapter={adaptadorLinhas}
+                        renderItem={renderLinha}
+                        inicial={memoria.posicao(aba.id)?.linha ?? 0}
+                      />
+                    </ContextoMenu.Provider>
+                  )}
+                  {/* Trocar a aba ou remontar as linhas do começo: elas apagam e voltam. */}
+                  <Pisca chave={`${abaSel}:${volta}`} />
+                </View>
+                {/* Depois das linhas: o cabeçalho opaco cobre os cartões que rolam para cima. Dentro do guia do palco (o ↓ alcança os cartões), mas fixo na tela: cancela o empurrão. */}
+                <Animated.View
+                  pointerEvents="box-none"
+                  style={[
+                    estilos.cabecalho,
+                    {transform: [{translateX: recua}]},
+                  ]}>
+                  <Abas
+                    selecionada={abaVista}
+                    onSelecionar={escolherAba}
+                    onFocar={aoFocarAba}
+                    onEntrar={entrarNaAba}
+                    coluna={colunaAberta}
+                  />
+                </Animated.View>
+              </>
+            )}
           </TVFocusGuideView>
         </Animated.View>
 
+        {/* Trocar o item da coluna (Início, Busca, Biblioteca...): tudo o que o palco mostra apaga e volta. Depois do palco, e não dentro dele: o cabeçalho das abas (com transform) é desenhado por cima de irmãos anteriores, e a aba ativa apareceria com as duas camadas. */}
+        <Pisca chave={NAV[navIdx].id} />
         <TrocaDeView />
 
         {/* A coluna vem depois do palco e do cabeçalho: aberta, fica por cima de tudo. */}
