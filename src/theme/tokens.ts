@@ -174,7 +174,7 @@ export const duracao = {
   /** Pedido de foco: intervalo entre tentativas e prazo total, em ms. */
   focoTentativa: 60,
   focoLimite: 3000,
-  /** Cortina da troca de view (`TrocaDeView`); a das editorias é `pisca`. */
+  /** Cortina da troca de rota (`TrocaDeView`); a dos itens da coluna e das editorias é `pisca`. */
   cortina: 400,
   pressAperta: 90,
   pressSolta: 120,

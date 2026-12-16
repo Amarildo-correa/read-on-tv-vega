@@ -3,17 +3,12 @@ import {Animated, StyleSheet} from 'react-native';
 import {useFocusEffect} from '@amazon-devices/react-navigation__native';
 import {cor, duracao} from '../theme/tokens';
 
-interface Props {
-  /** View mostrada dentro da mesma tela (destino da coluna): ao mudar, revela de novo. */
-  chave?: string;
-}
-
 /**
- * A troca de view do app: uma cortina na cor do fundo cobre a view nova e some, revelando o
- * conteúdo. Vale para qualquer troca, de ida ou de volta. Só a opacidade de um retângulo
+ * A troca de rota do app (Início ↔ Matéria; a de destino da coluna e a de aba são `usePisca`): uma cortina na cor do fundo cobre a view nova e some, revelando o
+ * conteúdo. Vale de ida e de volta. Só a opacidade de um retângulo
  * liso muda, o que é bem mais barato que animar as telas. Vai por cima do que deve revelar.
  */
-export function TrocaDeView({chave}: Props) {
+export function TrocaDeView() {
   const opacidade = useRef(new Animated.Value(1)).current;
 
   const revelar = useCallback(() => {
@@ -26,7 +21,7 @@ export function TrocaDeView({chave}: Props) {
   }, [opacidade]);
 
   // Antes de desenhar: a view nova não pode aparecer um quadro sem a cortina.
-  useLayoutEffect(revelar, [chave, revelar]);
+  useLayoutEffect(revelar, [revelar]);
 
   // A tela coberta por outra já fica com a cortina fechada: ao reaparecer, o conteúdo não
   // surge antes dela.
