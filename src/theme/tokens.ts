@@ -94,6 +94,8 @@ export const geo = {
     tecla: {w: u(88), h: u(84)},
     letra: u(40),
     tecladoY: u(190),
+    /** Do começo da tecla ao começo da letra A (centrada na casa): alinha o título com ela. */
+    recuoTitulo: u(30),
     pilula: {h: u(64), vao: u(12)},
   },
   /** Configurações: a coluna dos ajustes, a divisória e a das opções. */

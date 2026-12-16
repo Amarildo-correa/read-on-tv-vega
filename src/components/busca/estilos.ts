@@ -9,7 +9,7 @@ export const estilos = StyleSheet.create({
   tela: {flex: 1},
   visor: {
     position: 'absolute',
-    left: geo.tela_destino.tituloX,
+    left: geo.tela_destino.tituloX + geo.busca.recuoTitulo,
     right: geo.margemX,
     top: geo.margemY,
   },
