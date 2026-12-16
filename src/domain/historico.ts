@@ -1,40 +1,25 @@
 /** Histórico de pesquisa (por enquanto, só o que foi dito por voz). Puro, sem React. */
 
 export interface ItemHistorico {
-  /** Fixo: o foco continua no item quando chega outro acima dele. */
+  /** Dado pelo servidor, crescente (1, 2, 3...): nunca se repete. */
   id: string;
   texto: string;
-  /** Gravação que não rendeu texto (curta ou baixa demais) ou que não chegou ao servidor: o `texto` é um aviso. */
+  /** Gravação que não rendeu texto (curta ou baixa demais): o `texto` é um aviso do servidor. */
   falha?: true;
 }
 
-/** O aviso de uma gravação que não deu para entender. */
-export const TEXTO_GRAVACAO_RUIM =
-  'Não deu para entender: áudio curto ou baixo demais';
+/** Aviso (recado) de uma gravação em que o microfone não entregou som nenhum. */
+export const TEXTO_SEM_SOM = 'Sem som: o microfone não captou nada';
 
-/** O aviso de quando o PC que transcreve não respondeu. */
+/** Aviso (recado) de quando o PC que transcreve não respondeu à gravação. */
 export const TEXTO_SERVIDOR_FORA =
   'Servidor fora do ar: não deu para transcrever a gravação';
 
-export const LIMITE_HISTORICO = 20;
+/** Aviso (recado) de quando o PC não respondeu ao `Atualizar`. */
+export const TEXTO_SEM_HISTORICO =
+  'Servidor fora do ar: não deu para atualizar o histórico';
 
-/**
- * Põe o texto no topo e descarta os mais antigos além do limite. Sem texto, entra o aviso (por
- * padrão, o de gravação ruim): a pessoa precisa ver que o áudio chegou e não rendeu nada.
- */
-export function acrescentar(
-  lista: ItemHistorico[],
-  id: string,
-  texto: string,
-  aviso: string = TEXTO_GRAVACAO_RUIM,
-): ItemHistorico[] {
-  const limpo = texto.replace(/\s+/g, ' ').trim();
-  const item: ItemHistorico =
-    limpo === '' ? {id, texto: aviso, falha: true} : {id, texto: limpo};
-  return [item, ...lista].slice(0, LIMITE_HISTORICO);
-}
-
-/** O que veio do armazenamento, só com os itens inteiros. */
+/** A lista que veio do servidor, só com os itens inteiros. */
 export function lerHistorico(json: string | null): ItemHistorico[] {
   try {
     const dados: unknown = JSON.parse(json ?? '[]');
@@ -52,3 +37,7 @@ export function lerHistorico(json: string | null): ItemHistorico[] {
     return [];
   }
 }
+
+/** Como o item aparece na tela e é falado: `id: texto`. */
+export const rotuloDoItem = (item: ItemHistorico): string =>
+  `${item.id}: ${item.texto}`;

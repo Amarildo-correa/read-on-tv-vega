@@ -20,10 +20,32 @@ export const estilos = StyleSheet.create({
     includeFontPadding: false,
   },
   dica: {color: cor.cinzaEscuro},
-  teclado: {
+  /** O botão Atualizar e, abaixo dele, o teclado. */
+  colunaTeclado: {
     width: LARGURA_TECLADO,
     marginLeft: geo.tela_destino.tituloX,
     marginTop: geo.busca.tecladoY,
+  },
+  teclado: {width: LARGURA_TECLADO, marginTop: geo.busca.atualizar.vao},
+  guiaAtualizar: {width: geo.busca.atualizar.w},
+  atualizar: {
+    width: geo.busca.atualizar.w,
+    height: geo.busca.atualizar.h,
+    backgroundColor: cor.neutro,
+    overflow: 'hidden',
+  },
+  conteudoAtualizar: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    columnGap: geo.busca.historico.recuoIcone,
+  },
+  textoAtualizar: {
+    fontSize: geo.busca.letra * 0.7,
+    letterSpacing: geo.traco / 3,
+    fontFamily: fonte.semi,
+    includeFontPadding: false,
   },
   linha: {flexDirection: 'row', height: geo.busca.tecla.h},
   vazio: {width: geo.busca.tecla.w, height: geo.busca.tecla.h},

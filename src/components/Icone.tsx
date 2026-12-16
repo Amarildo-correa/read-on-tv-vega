@@ -90,6 +90,13 @@ const FORMAS: Record<NomeIcone, {formas: Forma[]; contorno?: number; sempreConto
       {tipo: 'path', d: 'M12.5 9.5l5 5M17.5 9.5l-5 5'},
     ],
   },
+  atualizar: {
+    sempreContorno: true,
+    formas: [
+      {tipo: 'path', d: 'M20 12a8 8 0 1 1-2.4-5.7'},
+      {tipo: 'path', d: 'M20 4v5h-5'},
+    ],
+  },
   historico: {
     sempreContorno: true,
     formas: [

@@ -22,8 +22,8 @@ import {
   SecurityManager,
 } from '@amazon-devices/security-manager-lib';
 import {emBase64, emWav} from '../domain/wav';
-import {carregarHistorico, guardarNoHistorico} from '../services/historicoVoz';
-import {TEXTO_SERVIDOR_FORA} from '../domain/historico';
+import {avisarDeFora} from './avisos';
+import {TEXTO_SEM_SOM, TEXTO_SERVIDOR_FORA} from '../domain/historico';
 
 const MICROFONE = 'com.amazon.audio.privilege.microphone.access';
 const TAXA = 16000;
@@ -35,6 +35,8 @@ const ESPERA_SOM_MS = 2000;
 const LIMITE_MS = 30000;
 /** Porta do PC encaminhada ao aparelho; recebe o WAV em base64. */
 const PC = 'http://localhost:8099/voz';
+/** Avisa o PC de uma gravação sem som nenhum, para ele registrar a falha no histórico. */
+const PC_SEM_SOM = 'http://localhost:8099/sem-som';
 const ESPERA_PERMISSAO_MS = 6000;
 
 const log = (...partes: unknown[]) => console.log('[voz]', ...partes);
@@ -109,11 +111,13 @@ async function gravar(): Promise<ArrayBuffer[]> {
   return blocos;
 }
 
-/** Manda o áudio ao PC, que responde com a transcrição; ela entra no histórico. */
+/** Manda o áudio ao PC, que transcreve e guarda o texto no histórico dele; falhas viram recado. */
 async function enviar(blocos: ArrayBuffer[]) {
   if (blocos.length === 0) {
     log('nenhum som: gravação ruim');
-    await guardarNoHistorico('');
+    avisarDeFora(TEXTO_SEM_SOM);
+    // Sem o servidor, a falha só vira recado.
+    fetch(PC_SEM_SOM, {method: 'POST'}).catch(() => {});
     return;
   }
   const volumes = blocos.map((b) => medir(b));
@@ -132,17 +136,17 @@ async function enviar(blocos: ArrayBuffer[]) {
     });
   } catch (e) {
     log('servidor fora do ar:', mensagem(e));
-    await guardarNoHistorico('', TEXTO_SERVIDOR_FORA);
+    avisarDeFora(TEXTO_SERVIDOR_FORA);
     return;
   }
   if (!resposta.ok) {
     log('o PC recusou o áudio:', resposta.status);
-    await guardarNoHistorico('', TEXTO_SERVIDOR_FORA);
+    avisarDeFora(TEXTO_SERVIDOR_FORA);
     return;
   }
   const texto = await resposta.text();
   log('resposta do PC:', resposta.status, texto || '(vazio: gravação ruim)');
-  await guardarNoHistorico(texto);
+  // O servidor já pôs o texto no histórico dele: só aparece na Busca ao apertar Atualizar.
 }
 
 /** Uma vez, na raiz do app: vale em todas as telas. */
@@ -152,7 +156,6 @@ export function useVoz() {
   const estadoDoApp = useKeplerAppStateManager();
 
   useEffect(() => {
-    carregarHistorico();
     fetch(PC)
       .then((r) => log('conexão com o PC:', r.status))
       .catch((e) => log('sem conexão com o PC:', mensagem(e)));

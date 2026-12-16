@@ -1,4 +1,9 @@
-import {destinoDe, focoDaTecla, type Saidas} from '../src/app/buscaFoco';
+import {
+  destinoDe,
+  focoDaTecla,
+  ID_ATUALIZAR,
+  type Saidas,
+} from '../src/app/buscaFoco';
 import {celulas, vizinho, vizinhoLateral} from '../src/domain/busca';
 
 /** Ids: `linha-coluna`; a última linha tem ESPAÇO 4-0, LIMPAR 4-1 e PESQUISAR 4-2. */
@@ -115,5 +120,19 @@ describe('Busca: destino do direcional', () => {
     it('sem a faixa aberta, uma casa não faz nada', () => {
       expect(d('v0', 'cima')).toBeNull();
     });
+  });
+});
+
+describe('Busca: o botão Atualizar, na 1ª linha do grupo', () => {
+  it('↓ entra nas teclas; ← e → são as saídas; ↑ não vai a lugar nenhum', () => {
+    const d = (dir: 'cima' | 'baixo' | 'esquerda' | 'direita') =>
+      destinoDe('letras', ID_ATUALIZAR, null, dir, SAIDAS);
+    expect(d('baixo')).toEqual(foco('0-0'));
+    expect(d('esquerda')).toEqual({foco: 'nav'});
+    expect(d('direita')).toEqual({foco: 'lado'});
+    expect(d('cima')).toBeNull();
+    expect(
+      destinoDe('letras', ID_ATUALIZAR, null, 'direita', {esquerda: 'nav'}),
+    ).toBeNull();
   });
 });

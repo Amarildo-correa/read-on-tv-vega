@@ -9,6 +9,7 @@
 import {
   celulas,
   ehVariante,
+  TECLA_ENTRADA,
   valorDe,
   VARIANTES,
   vizinho,
@@ -22,6 +23,15 @@ export const focoDaTecla = (id: string): string => `tecla:${id}`;
 
 /** Id de um item do histórico no controle de foco. */
 export const focoDoHistorico = (id: string): string => `historico:${id}`;
+
+/** Id do botão Atualizar (do histórico) no controle de foco: o 1º item alcançável da Busca. */
+export const FOCO_ATUALIZAR = 'busca:atualizar';
+
+/**
+ * O "atual" de `destinoDe` quando o foco está no botão Atualizar: ele faz parte do mesmo grupo
+ * do teclado (1ª linha), e quem decide as saídas dele é o código, não a geometria do Vega.
+ */
+export const ID_ATUALIZAR = 'atualizar';
 
 /** Ids de foco (do controle da tela) para onde cada borda do teclado leva; falta = preso. */
 export type Saidas = Partial<Record<Direcao, string>>;
@@ -64,6 +74,14 @@ export function destinoDe(
   direcao: Direcao,
   saidas: Saidas,
 ): Rumo {
+  if (atual === ID_ATUALIZAR) {
+    // ↓ entra nas teclas; ↑ não há nada (a saída `cima` é a que leva a ele); ← e → são as saídas.
+    if (direcao === 'baixo') {
+      return {foco: focoDaTecla(TECLA_ENTRADA)};
+    }
+    const id = direcao === 'cima' ? undefined : saidas[direcao];
+    return id ? {foco: id} : null;
+  }
   if (ehVariante(atual)) {
     if (!faixa) {
       return null;

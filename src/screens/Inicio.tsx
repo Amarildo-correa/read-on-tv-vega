@@ -15,11 +15,11 @@ import {Erro, Esqueleto, FOCO_TENTAR} from '../components/EstadosCarga';
 import {Linhas} from '../components/Linhas';
 import {MenuContexto, focoDaAcao} from '../components/MenuContexto';
 import {Recado} from '../components/Recado';
+import {ouvirAvisos} from '../app/avisos';
 import {TelaAjustes, focoDoAjuste} from '../components/TelaAjustes';
 import {TelaBusca} from '../components/TelaBusca';
-import {focoDaTecla} from '../app/buscaFoco';
+import {FOCO_ATUALIZAR} from '../app/buscaFoco';
 import {TelaDestino, focoDoBotao} from '../components/TelaDestino';
-import {TECLA_ENTRADA} from '../domain/busca';
 import {Trilho} from '../components/Trilho';
 import {TrocaDeView} from '../components/TrocaDeView';
 import {criarAdaptador} from '../app/adaptador';
@@ -155,6 +155,8 @@ export function Inicio({navigation}: Props) {
     },
     [sumirRecado],
   );
+  // Recados de quem não tem tela (a gravação de voz) saem no mesmo toast.
+  useEffect(() => ouvirAvisos(avisar), [avisar]);
 
   const abrirMateria = useCallback(
     (item: CartaoVisao) => navigation.navigate('Materia', {id: item.id}),
@@ -171,7 +173,7 @@ export function Inicio({navigation}: Props) {
         return focoDoAjuste(destino.tela.ajustes[memoriaAjustes.ultimo].id);
       }
       if (destino.tela?.teclado) {
-        return focoDaTecla(TECLA_ENTRADA);
+        return FOCO_ATUALIZAR;
       }
       if (destino.tela?.botoes) {
         return focoDoBotao(destino.tela.botoes[0].id);

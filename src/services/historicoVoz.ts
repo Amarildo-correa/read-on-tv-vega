@@ -1,43 +1,32 @@
 /**
- * O histórico de voz, um só para o app inteiro: a gravação acontece em qualquer tela e a Busca
- * o mostra. Fica no AsyncStorage; sem ele, vale só até o app fechar.
+ * O histórico de voz vem só do servidor no PC (`GET /historico`, o mesmo para o VVD e o Stick):
+ * o app não o guarda. Cada abertura começa vazia, e quem o pede é o botão Atualizar da Busca.
  */
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import {Valor} from '../app/entrada';
-import {
-  acrescentar,
-  lerHistorico,
-  type ItemHistorico,
-} from '../domain/historico';
+import {lerHistorico, type ItemHistorico} from '../domain/historico';
 
-export const CHAVE_HISTORICO = 'historico-voz';
+/** Onde o PC (porta encaminhada ao aparelho) entrega o histórico. */
+const URL_HISTORICO = 'http://localhost:8099/historico';
+const ESPERA_SERVIDOR_MS = 3000;
 
-export const historicoVoz = new Valor<ItemHistorico[]>([]);
-
-let leitura: Promise<void> | null = null;
-
-/** Lê o que está salvo, uma vez por sessão. */
-export function carregarHistorico(): Promise<void> {
-  return (leitura ??= AsyncStorage.getItem(CHAVE_HISTORICO)
-    .then((json) => historicoVoz.definir(lerHistorico(json)))
-    .catch((erro) => console.warn('histórico: falha ao ler', erro)));
-}
-
-/** Sem texto, entra um aviso: o de gravação ruim ou o `aviso` dado. */
-export async function guardarNoHistorico(
-  texto: string,
-  aviso?: string,
-): Promise<void> {
-  // Depois da leitura, para não apagar o que já estava salvo.
-  await carregarHistorico();
-  const id = `${Date.now()}`;
-  historicoVoz.definir(acrescentar(historicoVoz.ler(), id, texto, aviso));
+/** A lista do servidor, do mais novo ao mais antigo; null se ele não respondeu. */
+export async function buscarHistorico(): Promise<ItemHistorico[] | null> {
+  let limite: ReturnType<typeof setTimeout> | null = null;
   try {
-    await AsyncStorage.setItem(
-      CHAVE_HISTORICO,
-      JSON.stringify(historicoVoz.ler()),
-    );
-  } catch (erro) {
-    console.warn('histórico: falha ao gravar', erro);
+    const resposta = await Promise.race([
+      fetch(URL_HISTORICO),
+      new Promise<never>((_, rejeitar) => {
+        limite = setTimeout(
+          () => rejeitar(new Error('sem resposta')),
+          ESPERA_SERVIDOR_MS,
+        );
+      }),
+    ]);
+    return resposta.ok ? lerHistorico(await resposta.text()) : null;
+  } catch {
+    return null;
+  } finally {
+    if (limite) {
+      clearTimeout(limite);
+    }
   }
 }

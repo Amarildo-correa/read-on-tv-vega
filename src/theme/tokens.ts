@@ -110,6 +110,8 @@ export const geo = {
     /** Do começo da tecla ao começo da letra A (centrada na casa): alinha o título com ela. */
     recuoTitulo: u(30),
     pilula: {h: u(64), vao: u(12)},
+    /** Botão Atualizar do histórico, acima do teclado: o tamanho e o vão até a 1ª linha de teclas. */
+    atualizar: {w: u(280), h: u(64), vao: u(24), icone: u(36)},
     /**
      * Histórico, na coluna à direita: o vão até o teclado, o do título, o entre itens, o ícone e
      * o respiro de cada item. A coluna (`lista`) vai do topo do teclado ao pé da tela, menos

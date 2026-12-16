@@ -1,18 +1,13 @@
 import React, {
   createContext,
   memo,
-  useCallback,
   useContext,
   useEffect,
   useMemo,
   useState,
 } from 'react';
 import {Animated, findNodeHandle, Pressable, Text, View} from 'react-native';
-import {
-  Carousel,
-  type CarouselRenderInfo,
-  type CarouselSelectionChangeEvent,
-} from '@amazon-devices/vega-carousel';
+import {Carousel, type CarouselRenderInfo} from '@amazon-devices/vega-carousel';
 import {TVFocusGuideView} from '@amazon-devices/react-native-kepler';
 import {Camadas} from '../Camadas';
 import {Icone} from '../Icone';
@@ -20,11 +15,8 @@ import {estilos} from './estilos';
 import {criarAdaptador} from '../../app/adaptador';
 import {focoDoHistorico} from '../../app/buscaFoco';
 import {useBotao} from '../../app/botao';
-import {useLido, Valor} from '../../app/entrada';
 import {ContextoFoco} from '../../app/foco';
-import {usePisca} from '../../app/pisca';
-import type {ItemHistorico} from '../../domain/historico';
-import {historicoVoz} from '../../services/historicoVoz';
+import {rotuloDoItem, type ItemHistorico} from '../../domain/historico';
 import {cor, duracao, escala, geo} from '../../theme/tokens';
 
 /**
@@ -34,14 +26,10 @@ import {cor, duracao, escala, geo} from '../../theme/tokens';
 interface Lados {
   esquerda?: number;
   onFocar?: () => void;
+  /** Avisa qual item recebeu o foco: é onde o → do teclado volta a entrar. */
+  lembrar?: (id: string | null) => void;
 }
 const ContextoLados = createContext<Lados>({});
-
-/**
- * Índice do item selecionado, que fica ancorado no 1º lugar da coluna (como nas linhas do
- * Início): é onde o foco entra vindo do teclado, mesmo com a lista rolada.
- */
-export const primeiroVisivel = new Valor(0);
 
 /** O Carousel vertical só rola: o foco anda entre os itens e a escala é do `useBotao`. */
 const ESTILO_LISTA = {
@@ -54,12 +42,14 @@ const ANIMACAO_LISTA = {itemScrollDuration: duracao.passoLinha};
 
 /** Um texto do histórico: recebe o foco e encolhe ao OK, que ainda não faz nada. */
 const Item = memo(function ItemDoHistorico({item}: {item: ItemHistorico}) {
-  const {esquerda, onFocar} = useContext(ContextoLados);
+  const {esquerda, onFocar, lembrar} = useContext(ContextoLados);
   const botao = useBotao(focoDoHistorico(item.id), escala.pressBotao, {
-    onFocus: onFocar,
+    onFocus: () => {
+      lembrar?.(item.id);
+      onFocar?.();
+    },
+    onBlur: () => lembrar?.(null),
   });
-  // Cobre o instante em que as duas camadas de um item novo aparecem juntas.
-  const opacity = usePisca(item.id);
   // O Pressable repassa à View, mas os tipos dele não declaram os `nextFocus*`.
   const lados = {nextFocusLeft: esquerda};
   return (
@@ -68,11 +58,11 @@ const Item = memo(function ItemDoHistorico({item}: {item: ItemHistorico}) {
         {...botao.props}
         focusable
         role="listitem"
-        aria-label={item.texto}
+        aria-label={rotuloDoItem(item)}
         testID={`historico-${item.id}`}
         style={estilos.itemHistorico}
         {...lados}>
-        <Animated.View style={[botao.estilo, {opacity}]}>
+        <Animated.View style={botao.estilo}>
           <Camadas
             destaque={botao.destaque}
             repouso={botao.repouso}
@@ -81,7 +71,7 @@ const Item = memo(function ItemDoHistorico({item}: {item: ItemHistorico}) {
               const cx = emFoco
                 ? cor.foco
                 : item.falha
-                ? cor.cinzaEscuro
+                ? cor.suave
                 : cor.repouso;
               return (
                 <>
@@ -100,7 +90,7 @@ const Item = memo(function ItemDoHistorico({item}: {item: ItemHistorico}) {
                     ]}
                     numberOfLines={2}
                     ellipsizeMode="tail">
-                    {item.texto}
+                    {rotuloDoItem(item)}
                   </Text>
                 </>
               );
@@ -117,39 +107,38 @@ const renderItem = ({item}: CarouselRenderInfo<ItemHistorico>) => (
 );
 
 interface Props {
+  /** O histórico como estava na última atualização: não acompanha o que chega depois. */
+  itens: readonly ItemHistorico[];
   onFocar?: () => void;
-  /** Id de foco para onde o ← de qualquer item sai (o teclado). */
+  /** Id do item que recebeu o foco, ou null quando o foco saiu dele. */
+  lembrar?: (id: string | null) => void;
+  /** Id de foco para onde o ← de qualquer item sai (o botão Atualizar). */
   esquerda?: string;
 }
 
 /**
- * Histórico de pesquisa, na coluna à direita do teclado, do mais novo ao mais antigo. Um
- * `Carousel` vertical, como as linhas do Início, cuida do foco, da rolagem e da reciclagem: o
+ * Histórico de pesquisa, na coluna à direita do teclado, do mais novo ao mais antigo. Ele só
+ * muda quando o dono troca `itens` e remonta a coluna (botão Atualizar): sempre começa no topo. Um `Carousel` vertical, como as linhas do Início, cuida do foco, da rolagem e da reciclagem: o
  * foco fica ancorado no 1º lugar e o trilho rola até o fim da lista. A saída é um
  * `nextFocusLeft` nativo; o guia prende o resto. Sem itens, não aparece.
  */
 export const Historico = memo(function HistoricoBusca({
+  itens,
   onFocar,
+  lembrar,
   esquerda,
 }: Props) {
-  const itens = useLido(historicoVoz);
   const controle = useContext(ContextoFoco);
   const [tag, setTag] = useState<number | undefined>();
   useEffect(() => {
     const no = esquerda === undefined ? undefined : controle?.no(esquerda);
     setTag((no && findNodeHandle(no)) || undefined);
   }, [controle, esquerda]);
-  // A coluna nasce no topo: a lista de uma montagem anterior não vale.
-  useEffect(() => {
-    primeiroVisivel.definir(0);
-  }, []);
-  const aoSelecionar = useCallback(
-    ({selectedIndex}: CarouselSelectionChangeEvent) =>
-      primeiroVisivel.definir(selectedIndex),
-    [],
-  );
   const adaptador = useMemo(() => criarAdaptador(itens), [itens]);
-  const lados = useMemo(() => ({esquerda: tag, onFocar}), [tag, onFocar]);
+  const lados = useMemo(
+    () => ({esquerda: tag, onFocar, lembrar}),
+    [tag, onFocar, lembrar],
+  );
 
   if (itens.length === 0) {
     return null;
@@ -172,7 +161,6 @@ export const Historico = memo(function HistoricoBusca({
           orientation="vertical"
           containerStyle={estilos.listaHistorico}
           selectionStrategy="anchored"
-          onSelectionChanged={aoSelecionar}
           itemStyle={ESTILO_LISTA}
           animationDuration={ANIMACAO_LISTA}
         />

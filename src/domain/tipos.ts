@@ -37,6 +37,7 @@ export interface Aba {
 
 /** Nome do ícone: um dos traçados de components/Icone. */
 export type NomeIcone =
+  | 'atualizar'
   | 'inicio'
   | 'busca'
   | 'inscricoes'

@@ -2,20 +2,24 @@ import React, {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react';
 import {findNodeHandle, View} from 'react-native';
 import {useTVEventHandler} from '@amazon-devices/react-native-kepler';
+import {Atualizar} from './busca/Atualizar';
 import {Faixa} from './busca/Faixa';
 import {Grade} from './busca/Grade';
-import {Historico, primeiroVisivel} from './busca/Historico';
+import {Historico} from './busca/Historico';
 import {estilos} from './busca/estilos';
 import {Visor} from './busca/Visor';
 import {useValor} from '../app/entrada';
 import {ContextoFoco} from '../app/foco';
 import {
   destinoDe,
+  FOCO_ATUALIZAR,
+  ID_ATUALIZAR,
   focoDaTecla,
   focoDoHistorico,
   precisaDeCodigo,
@@ -25,13 +29,13 @@ import {
 import {
   aplicar,
   ehVariante,
-  TECLA_BORDA,
   VARIANTES,
   type Direcao,
   type Modo,
   type Tecla as TeclaDados,
 } from '../domain/busca';
-import {historicoVoz} from '../services/historicoVoz';
+import {TEXTO_SEM_HISTORICO, type ItemHistorico} from '../domain/historico';
+import {buscarHistorico} from '../services/historicoVoz';
 import {duracao} from '../theme/tokens';
 
 /** Sem saídas declaradas, as bordas do teclado prendem o foco. */
@@ -71,6 +75,23 @@ export function TelaBusca({onAviso, onFocar, saidas: aoRedor}: Props) {
   const controle = useContext(ContextoFoco);
   const entrada = useValor('');
   const faixa = useValor<Ativa | null>(null);
+  /** O histórico mostrado: começa vazio e só o botão Atualizar o troca (`n` remonta a coluna). */
+  const [vista, setVista] = useState<{itens: ItemHistorico[]; n: number}>({
+    itens: [],
+    n: 0,
+  });
+  /** `memoriaLista`: o último item da lista que teve o foco; o → do teclado volta a ele. */
+  const memoriaLista = useRef<string | undefined>(undefined);
+  /** O foco está num item da lista agora (um `Atualizar` que acabe agora não pode deixá-lo sem foco). */
+  const naLista = useRef(false);
+  /** Um `Atualizar` em andamento: outro aperto, nesse meio tempo, não faz nada. */
+  const buscando = useRef(false);
+  const lembrar = useCallback((id: string | null) => {
+    naLista.current = id !== null;
+    if (id !== null) {
+      memoriaLista.current = id;
+    }
+  }, []);
   const [modo, setModo] = useState<Modo>('letras');
   /** Tag da 1ª casa da faixa: o ↑ das letras com variantes vai a ela por `nextFocusUp`. */
   const [acima, setAcima] = useState<number | undefined>();
@@ -84,7 +105,31 @@ export function TelaBusca({onAviso, onFocar, saidas: aoRedor}: Props) {
   /** Depois de digitar uma variante o foco volta à letra, mas a faixa não reabre. */
   const calada = useRef(false);
 
-  const saidas = aoRedor ?? SEM_SAIDAS;
+  // O ↑ da 1ª linha do teclado leva ao botão Atualizar, salvo saída declarada em contrário.
+  const saidas = useMemo<Saidas>(
+    () => ({cima: FOCO_ATUALIZAR, ...(aoRedor ?? SEM_SAIDAS)}),
+    [aoRedor],
+  );
+  /** Busca a lista no servidor; ela substitui a mostrada e o foco volta a entrar no 1º item. */
+  const atualizar = useCallback(async () => {
+    if (buscando.current) {
+      return;
+    }
+    buscando.current = true;
+    const itens = await buscarHistorico();
+    buscando.current = false;
+    if (!itens) {
+      onAviso(TEXTO_SEM_HISTORICO);
+      return;
+    }
+    memoriaLista.current = undefined;
+    setVista((v) => ({itens, n: v.n + 1}));
+    // A coluna remonta: o item que tinha o foco sai da árvore, e o Vega não o devolve.
+    if (naLista.current) {
+      naLista.current = false;
+      controle?.pedir(FOCO_ATUALIZAR);
+    }
+  }, [onAviso, controle]);
 
   useEffect(() => {
     const no = controle?.no(focoDaTecla('v0'));
@@ -103,6 +148,7 @@ export function TelaBusca({onAviso, onFocar, saidas: aoRedor}: Props) {
         saida.current = null;
       }
       onFocar?.();
+      naLista.current = false;
       atual.current = tecla.id;
       if (ehVariante(tecla.id)) {
         return;
@@ -119,6 +165,19 @@ export function TelaBusca({onAviso, onFocar, saidas: aoRedor}: Props) {
     },
     [faixa, onFocar],
   );
+
+  /** O botão Atualizar é a origem do direcional enquanto tem o foco, como uma tecla. */
+  const aoFocarAtualizar = useCallback(() => {
+    if (saida.current) {
+      clearTimeout(saida.current);
+      saida.current = null;
+    }
+    onFocar?.();
+    naLista.current = false;
+    atual.current = ID_ATUALIZAR;
+    calada.current = false;
+    faixa.definir(null);
+  }, [faixa, onFocar]);
 
   const aoSair = useCallback(() => {
     if (saida.current) {
@@ -165,6 +224,7 @@ export function TelaBusca({onAviso, onFocar, saidas: aoRedor}: Props) {
       if (
         !faixa.ler() &&
         !ehVariante(origem) &&
+        origem !== ID_ATUALIZAR &&
         !precisaDeCodigo(modoAtual.current, origem)
       ) {
         return;
@@ -177,16 +237,17 @@ export function TelaBusca({onAviso, onFocar, saidas: aoRedor}: Props) {
         return;
       }
       ultima.current = {tipo: evt.eventType, quando: agora};
-      // O histórico fica na coluna à direita do teclado; vazio, vale a saída declarada.
-      // Entra no 1º item que aparece na coluna, não no 1º da lista, que pode estar rolado.
-      const lista = historicoVoz.ler();
-      const recente = lista[Math.min(primeiroVisivel.ler(), lista.length - 1)];
+      // O histórico fica na coluna à direita do teclado; vazio, vale a saída declarada. Entra no
+      // último item que teve o foco (`memoriaLista`) e, sem ele, no 1º.
+      const alvo =
+        vista.itens.find((i) => i.id === memoriaLista.current) ??
+        vista.itens[0];
       const rumo = destinoDe(
         modoAtual.current,
         origem,
         faixa.ler(),
         direcao,
-        recente ? {...saidas, direita: focoDoHistorico(recente.id)} : saidas,
+        alvo ? {...saidas, direita: focoDoHistorico(alvo.id)} : saidas,
       );
       if (rumo && 'foco' in rumo) {
         controle?.pedir(rumo.foco);
@@ -195,29 +256,42 @@ export function TelaBusca({onAviso, onFocar, saidas: aoRedor}: Props) {
         controle?.pedir(focoDaTecla('v0'));
       }
     },
-    [faixa, controle, saidas],
+    [faixa, vista, controle, saidas],
   );
   useTVEventHandler(aoEvento);
 
   return (
     <View style={estilos.tela}>
       <Visor entrada={entrada} />
-      <View style={estilos.teclado}>
-        <Grade
-          modo={modo}
-          acima={acima}
-          onTecla={aoTecla}
-          onFocar={aoFocar}
+      <View style={estilos.colunaTeclado}>
+        <Atualizar
+          onAtualizar={atualizar}
+          onFocar={aoFocarAtualizar}
           onSair={aoSair}
         />
-        <Faixa
-          faixa={faixa}
-          onTecla={aoTecla}
-          onFocar={aoFocar}
-          onSair={aoSair}
-        />
+        <View style={estilos.teclado}>
+          <Grade
+            modo={modo}
+            acima={acima}
+            onTecla={aoTecla}
+            onFocar={aoFocar}
+            onSair={aoSair}
+          />
+          <Faixa
+            faixa={faixa}
+            onTecla={aoTecla}
+            onFocar={aoFocar}
+            onSair={aoSair}
+          />
+        </View>
       </View>
-      <Historico onFocar={onFocar} esquerda={focoDaTecla(TECLA_BORDA)} />
+      <Historico
+        key={vista.n}
+        itens={vista.itens}
+        onFocar={onFocar}
+        lembrar={lembrar}
+        esquerda={FOCO_ATUALIZAR}
+      />
     </View>
   );
 }
