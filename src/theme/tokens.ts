@@ -153,7 +153,6 @@ export const duracao = {
   /** Tempo mínimo da splash nativa (`assets/raw/SplashScreenImages.zip`) na tela. */
   abertura: 2000,
   coluna: 280,
-  pisca: 150,
   /** Deslize das listas: um passo, em segundos (a unidade do Carousel). */
   passoCartao: 0.3,
   passoLinha: 0.3,
@@ -174,8 +173,6 @@ export const duracao = {
   /** Pedido de foco: intervalo entre tentativas e prazo total, em ms. */
   focoTentativa: 60,
   focoLimite: 3000,
-  /** Cortina da troca de rota (`TrocaDeView`); a dos itens da coluna e das editorias é `pisca`. */
-  cortina: 400,
   pressAperta: 90,
   pressSolta: 120,
   /** Espera entre soltar o OK e a ação, para o encolher aparecer. */

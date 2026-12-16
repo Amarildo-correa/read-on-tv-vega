@@ -110,7 +110,7 @@ describe('ControleFoco', () => {
 
 describe('useEscolhaAdiada', () => {
   it('a vista acompanha o foco; só a última escolha é aplicada', () => {
-    const {result} = renderHook(() => useEscolhaAdiada(1, 240));
+    const {result} = renderHook(() => useEscolhaAdiada<number>(1, 240));
     act(() => result.current.escolher(2));
     act(() => jest.advanceTimersByTime(200));
     act(() => result.current.escolher(3));
@@ -120,7 +120,7 @@ describe('useEscolhaAdiada', () => {
   });
 
   it('aplicarJa antecipa a pendente e diz se havia uma', () => {
-    const {result} = renderHook(() => useEscolhaAdiada(1, 240));
+    const {result} = renderHook(() => useEscolhaAdiada<number>(1, 240));
     let aplicou = false;
     act(() => {
       aplicou = result.current.aplicarJa();

@@ -3,7 +3,8 @@ import {StyleSheet, Text, View} from 'react-native';
 import {useFocusEffect} from '@amazon-devices/react-navigation__native';
 import type {StackScreenProps} from '@amazon-devices/react-navigation__stack';
 import {BotaoFoco} from '../components/BotaoFoco';
-import {TrocaDeView} from '../components/TrocaDeView';
+import {Cobertura} from '../components/Cobertura';
+import {EsqueletoMateria} from '../components/Esqueletos';
 import {ContextoFoco, useControleFoco} from '../app/foco';
 import {useTeclasRemoto} from '../app/teclas';
 import {mensagemDeErro} from '../domain/erro';
@@ -49,18 +50,25 @@ export function Materia({route, navigation}: Props) {
   }, [route.params.id]);
 
   const foco = useControleFoco();
+  const carregada = estado.fase !== 'carregando';
 
   // `hasTVPreferredFocus` só vale na montagem e pode cair no meio da transição.
   useFocusEffect(
     useCallback(() => {
-      foco.pedir(FOCO_VOLTAR);
+      if (carregada) {
+        foco.pedir(FOCO_VOLTAR);
+      }
       return () => foco.cancelar();
-    }, [foco]),
+    }, [foco, carregada]),
   );
 
   useTeclasRemoto({
     telaAtiva: () => navigation.isFocused(),
-    aoNavegar: () => foco.conferir(() => foco.pedir(FOCO_VOLTAR)),
+    aoNavegar: () => {
+      if (carregada) {
+        foco.conferir(() => foco.pedir(FOCO_VOLTAR));
+      }
+    },
   });
 
   const voltar = useCallback(() => {
@@ -88,26 +96,28 @@ export function Materia({route, navigation}: Props) {
   return (
     <ContextoFoco.Provider value={foco}>
       <View style={estilos.raiz}>
-        <View style={estilos.voltar}>
-          <BotaoFoco
-            icone="voltar"
-            rotulo="Voltar"
-            hasTVPreferredFocus
-            foco={FOCO_VOLTAR}
-            onPress={voltar}
-            testID="voltar"
-          />
-        </View>
-        {estado.fase === 'carregando' ? (
-          <View style={estilos.esqueleto} />
-        ) : (
-          <Text
-            style={[estilos.texto, pronta ? estilos.titulo : estilos.aviso]}
-            numberOfLines={6}>
-            {texto}
-          </Text>
+        {carregada && (
+          <>
+            <View style={estilos.voltar}>
+              <BotaoFoco
+                icone="voltar"
+                rotulo="Voltar"
+                hasTVPreferredFocus
+                foco={FOCO_VOLTAR}
+                onPress={voltar}
+                testID="voltar"
+              />
+            </View>
+            <Text
+              style={[estilos.texto, pronta ? estilos.titulo : estilos.aviso]}
+              numberOfLines={6}>
+              {texto}
+            </Text>
+          </>
         )}
-        <TrocaDeView />
+        <Cobertura chave={route.params.id} pronto={carregada}>
+          <EsqueletoMateria />
+        </Cobertura>
       </View>
     </ContextoFoco.Provider>
   );
@@ -129,12 +139,4 @@ const estilos = StyleSheet.create({
   },
   titulo: {...tipo.materia, fontFamily: fonte.negrito, color: cor.tinta},
   aviso: {...tipo.erro, fontFamily: fonte.media, color: cor.suave},
-  esqueleto: {
-    position: 'absolute',
-    left: geo.focoX,
-    top: geo.focoY,
-    width: geo.tela.w * 0.6,
-    height: tipo.materia.lineHeight * 2,
-    backgroundColor: cor.neutro,
-  },
 });

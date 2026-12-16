@@ -48,7 +48,7 @@ Quando a trava acaba, o JS processa de uma vez os eventos acumulados: as trocas 
 
 ## Não testado sem JS
 
-- **Animações com `useNativeDriver: true`** (cortina de `TrocaDeView`, piscada `pisca`, deslize da coluna e do menu, encolher do OK em `useEscalaPress`): rodam na thread de UI, mas quem as inicia é o JS (`Animated.timing(...).start()`). Uma animação já iniciada provavelmente termina sozinha; uma que precisa começar durante a trava, não.
+- **Animações com `useNativeDriver: true`** (deslize da coluna e do menu, encolher do OK em `useEscalaPress`): rodam na thread de UI, mas quem as inicia é o JS (`Animated.timing(...).start()`). Uma animação já iniciada provavelmente termina sozinha; uma que precisa começar durante a trava, não.
 - **O encolher do OK** começa no `onPressIn`, que é JS. É provável que não aconteça com o JS travado.
 - **Rolagem do `Carousel`** ao andar além dos itens visíveis: o foco andou entre cartões já montados; não foi testado andar para muito além deles.
 

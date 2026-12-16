@@ -45,7 +45,7 @@ export const App = () => {
       initialRouteName="Inicio"
       screenOptions={{
         headerShown: false,
-        // Sem transição da pilha: quem anima a troca é `components/TrocaDeView`, em cada tela.
+        // Sem transição da pilha: a tela nova abre com o esqueleto dela (`Cobertura`).
         animation: 'none',
         cardStyle: {backgroundColor: cor.fundo},
       }}>

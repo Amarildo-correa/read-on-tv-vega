@@ -11,7 +11,13 @@ import {
   type AcoesCartao,
 } from '../components/Cartao';
 import {ColunaNavegacao, focoDoDestino} from '../components/ColunaNavegacao';
-import {Erro, Esqueleto, FOCO_TENTAR} from '../components/EstadosCarga';
+import {Cobertura} from '../components/Cobertura';
+import {
+  EsqueletoDestino,
+  EsqueletoLinhas,
+  formaDe,
+} from '../components/Esqueletos';
+import {Erro, FOCO_TENTAR} from '../components/EstadosCarga';
 import {Linhas} from '../components/Linhas';
 import {MenuContexto, focoDaAcao} from '../components/MenuContexto';
 import {Recado} from '../components/Recado';
@@ -21,25 +27,16 @@ import {TelaBusca} from '../components/TelaBusca';
 import {FOCO_ATUALIZAR} from '../app/buscaFoco';
 import {TelaDestino, focoDoBotao} from '../components/TelaDestino';
 import {Trilho} from '../components/Trilho';
-import {TrocaDeView} from '../components/TrocaDeView';
 import {criarAdaptador} from '../app/adaptador';
 import {criarAntecipador} from '../app/antecipacao';
 import {useColuna} from '../app/coluna';
 import {useEscolhaAdiada} from '../app/escolha';
-import {Pisca} from '../components/Pisca';
 import {ContextoFoco, useControleFoco} from '../app/foco';
 import {useMaterias} from '../app/materias';
 import {useMenuContexto} from '../app/menuContexto';
 import {useTeclasRemoto} from '../app/teclas';
 import {useTemporizador} from '../app/temporizador';
-import {
-  ABAS,
-  ABA_INICIAL,
-  ABA_TODAS,
-  ACAO_INICIAL,
-  NAV,
-  NAV_INICIO,
-} from '../domain/catalogo';
+import {ABA_TODAS, ACAO_INICIAL, NAV, NAV_INICIO} from '../domain/catalogo';
 import {MemoriaAjustes} from '../domain/ajustes';
 import {lerEscolhas} from '../services/preferencias';
 import {fotosAdiante} from '../domain/antecipacao';
@@ -80,15 +77,17 @@ export function Inicio({navigation}: Props) {
   const {
     vista: navVista,
     aplicada: navIdx,
+    pronta: navPronta,
     escolher: escolherNav,
     aplicarJa: aplicarNav,
   } = useEscolhaAdiada(NAV_INICIO, duracao.assentar);
   const {
     vista: abaVista,
     aplicada: abaSel,
+    pronta: abaPronta,
     escolher: escolherAba,
     aplicarJa: aplicarAba,
-  } = useEscolhaAdiada(ABA_INICIAL, duracao.assentar);
+  } = useEscolhaAdiada<string>(ABA_TODAS, duracao.assentar);
   const {
     item: itemMenu,
     desenhado: menuDesenhado,
@@ -126,20 +125,19 @@ export function Inicio({navigation}: Props) {
     guiaColuna.current?.setDestinations([foco.no(focoDoDestino(navVista))]);
   }, [navVista, foco]);
 
-  const aba = ABAS[abaSel];
-  const abaRef = useRef(aba.id);
-  abaRef.current = aba.id;
+  const abaRef = useRef(abaSel);
+  abaRef.current = abaSel;
   const linhas: Linha[] = useMemo(() => {
     if (carga.fase !== 'pronta') {
       return [];
     }
-    const comEditoria = aba.id === ABA_TODAS;
+    const comEditoria = abaSel === ABA_TODAS;
     const agora = Date.now();
-    const cartoes = (carga.porAba[aba.id] ?? []).map((m) =>
+    const cartoes = (carga.porAba[abaSel] ?? []).map((m) =>
       paraCartao(m, comEditoria, agora),
     );
-    return montarLinhas(cartoes, aba.id);
-  }, [carga, aba.id]);
+    return montarLinhas(cartoes, abaSel);
+  }, [carga, abaSel]);
   // Os cartões já montados guardam o `onFocar`: ele lê as linhas atuais por aqui.
   const linhasRef = useRef(linhas);
   linhasRef.current = linhas;
@@ -162,6 +160,9 @@ export function Inicio({navigation}: Props) {
 
   // --- Foco programático (o resto é o foco cartesiano do Vega) ---
   const destino = NAV[navIdx];
+  /** false: o palco não tem conteúdo montado, só o esqueleto do destino focado. */
+  const palcoPronto =
+    navPronta && (destino.tela !== undefined || carga.fase !== 'carregando');
 
   /** Onde o foco entra no conteúdo da tela: o cartão em que a aba estava, ou o primeiro. */
   const alvoConteudo = useMemo(() => {
@@ -178,10 +179,10 @@ export function Inicio({navigation}: Props) {
       if (carga.fase === 'erro') {
         return FOCO_TENTAR;
       }
-      const cartao = memoria.posicao(aba.id)?.cartao ?? linhas[0]?.itens[0]?.id;
+      const cartao = memoria.posicao(abaSel)?.cartao ?? linhas[0]?.itens[0]?.id;
       return cartao === undefined ? focoDaAba(abaSel) : focoDoCartao(cartao);
     };
-  }, [destino, carga.fase, memoria, aba.id, linhas, abaSel, memoriaAjustes]);
+  }, [destino, carga.fase, memoria, abaSel, linhas, memoriaAjustes]);
 
   /** Aplica a aba ou o destino que ainda esperava o foco assentar. */
   const aplicarPendente = useCallback(() => {
@@ -206,7 +207,15 @@ export function Inicio({navigation}: Props) {
     palco.current?.setDestinations(no ? [no] : []);
   }, [foco, alvoConteudo]);
 
-  useEffect(apontarPalco, [apontarPalco]);
+  // O conteúdo monta depois do esqueleto: o guia o segue quando ele entra e o larga quando sai.
+  useEffect(() => {
+    apontarPalco();
+    return foco.ouvirNos((id) => {
+      if (id === alvoConteudo()) {
+        apontarPalco();
+      }
+    });
+  }, [apontarPalco, foco, alvoConteudo]);
 
   const irParaColuna = useCallback(
     () => foco.pedir(focoDoDestino(navVista)),
@@ -240,7 +249,7 @@ export function Inicio({navigation}: Props) {
 
   /** OK numa aba: o foco vai para o 1º cartão dela, mesmo que ela estivesse mais adiante. */
   const entrarNaAba = useCallback(
-    (indice: number) => entrarNoConteudo(memoria.esquecer(ABAS[indice].id)),
+    (id: string) => entrarNoConteudo(memoria.esquecer(id)),
     [memoria, entrarNoConteudo],
   );
 
@@ -274,7 +283,7 @@ export function Inicio({navigation}: Props) {
           fecharMenu(false);
           // Antes de remontar: com a zona no conteúdo, o foco iria para o 1º cartão.
           zona.current = 'abas';
-          if (memoria.esquecer(aba.id)) {
+          if (memoria.esquecer(abaSel)) {
             remontarLinhas();
           }
           foco.pedir(focoDaAba(abaSel));
@@ -292,10 +301,9 @@ export function Inicio({navigation}: Props) {
       itemMenu,
       fecharMenu,
       memoria,
-      aba.id,
+      abaSel,
       remontarLinhas,
       foco,
-      abaSel,
       abrirMateria,
       avisar,
     ],
@@ -502,7 +510,7 @@ export function Inicio({navigation}: Props) {
         <Animated.View
           style={[estilos.palco, {transform: [{translateX: empurra}]}]}>
           <TVFocusGuideView ref={palco} autoFocus style={estilos.guia}>
-            {destino.tela?.ajustes ? (
+            {!palcoPronto ? null : destino.tela?.ajustes ? (
               <TelaAjustes
                 key={destino.id}
                 titulo={destino.tela.titulo}
@@ -527,23 +535,26 @@ export function Inicio({navigation}: Props) {
             ) : (
               <>
                 <View style={estilos.linhas}>
-                  {carga.fase === 'carregando' && <Esqueleto />}
                   {carga.fase === 'erro' && (
                     <Erro motivo={carga.motivo} onTentar={carregar} />
                   )}
-                  {carga.fase === 'pronta' && (
+                  {carga.fase === 'pronta' && abaPronta && (
                     <ContextoMenu.Provider value={itemMenu !== null}>
                       <Linhas
-                        key={`${aba.id}:${volta}`}
-                        uniqueId={`linhas-${aba.id}`}
+                        key={`${abaSel}:${volta}`}
+                        uniqueId={`linhas-${abaSel}`}
                         dataAdapter={adaptadorLinhas}
                         renderItem={renderLinha}
-                        inicial={memoria.posicao(aba.id)?.linha ?? 0}
+                        inicial={memoria.posicao(abaSel)?.linha ?? 0}
                       />
                     </ContextoMenu.Provider>
                   )}
-                  {/* Trocar a aba ou remontar as linhas do começo: elas apagam e voltam. */}
-                  <Pisca chave={`${abaSel}:${volta}`} />
+                  {/* Troca de aba, ou volta ao começo das linhas. */}
+                  {carga.fase === 'pronta' && (
+                    <Cobertura chave={`${abaSel}:${volta}`} pronto={abaPronta}>
+                      <EsqueletoLinhas />
+                    </Cobertura>
+                  )}
                 </View>
                 {/* Depois das linhas: o cabeçalho opaco cobre os cartões que rolam para cima. Dentro do guia do palco (o ↓ alcança os cartões), mas fixo na tela: cancela o empurrão. */}
                 <Animated.View
@@ -552,22 +563,31 @@ export function Inicio({navigation}: Props) {
                     estilos.cabecalho,
                     {transform: [{translateX: recua}]},
                   ]}>
-                  <Abas
-                    selecionada={abaVista}
-                    onSelecionar={escolherAba}
-                    onFocar={aoFocarAba}
-                    onEntrar={entrarNaAba}
-                    coluna={colunaAberta}
-                  />
+                  {carga.fase === 'pronta' && (
+                    <Abas
+                      itens={carga.abas}
+                      selecionada={abaVista}
+                      onSelecionar={escolherAba}
+                      onFocar={aoFocarAba}
+                      onEntrar={entrarNaAba}
+                      coluna={colunaAberta}
+                    />
+                  )}
                 </Animated.View>
               </>
             )}
           </TVFocusGuideView>
         </Animated.View>
 
-        {/* Trocar o item da coluna (Início, Busca, Biblioteca...): tudo o que o palco mostra apaga e volta. Depois do palco, e não dentro dele: o cabeçalho das abas (com transform) é desenhado por cima de irmãos anteriores, e a aba ativa apareceria com as duas camadas. */}
-        <Pisca chave={NAV[navIdx].id} />
-        <TrocaDeView />
+        {/* Troca de item da coluna, ou primeira carga. Depois do palco, e não dentro dele: o cabeçalho das abas (com transform) é desenhado por cima de irmãos anteriores. */}
+        <Cobertura chave={`${destino.id}:${carga.fase}`} pronto={palcoPronto}>
+          <Animated.View
+            style={[estilos.palco, {transform: [{translateX: empurra}]}]}>
+            <View style={estilos.guia}>
+              <EsqueletoDestino forma={formaDe(NAV[navVista].tela)} />
+            </View>
+          </Animated.View>
+        </Cobertura>
 
         {/* A coluna vem depois do palco e do cabeçalho: aberta, fica por cima de tudo. */}
         <ColunaNavegacao

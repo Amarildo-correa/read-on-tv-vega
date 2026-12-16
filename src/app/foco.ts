@@ -49,6 +49,7 @@ export class ControleFoco {
   /** Quantas vezes o foco chegou a um focável: a tecla que não muda isto bateu numa borda. */
   chegadas = 0;
   private timerConferir: ReturnType<typeof setTimeout> | null = null;
+  private ouvintesNos = new Set<(id: string) => void>();
 
   constructor(private plataforma: PlataformaFoco = VEGA) {}
 
@@ -57,6 +58,18 @@ export class ControleFoco {
     if (this.pedido?.alvo === id) {
       this.tentar();
     }
+    this.ouvintesNos.forEach((f) => f(id));
+  }
+
+  /**
+   * Avisa quando o nó de um id entra ou sai. Um guia de foco aponta para um nó, e o conteúdo
+   * monta depois do esqueleto: é aqui que ele passa a ser alcançável. Devolve o cancelamento.
+   */
+  ouvirNos(ouvinte: (id: string) => void): () => void {
+    this.ouvintesNos.add(ouvinte);
+    return () => {
+      this.ouvintesNos.delete(ouvinte);
+    };
   }
 
   /** Só esquece se o nó ainda é o registrado: a lista nova pode montar antes de a velha sair. */
@@ -65,6 +78,7 @@ export class ControleFoco {
       this.nos.delete(id);
       // O nó sai da árvore sem `onBlur`: o foco foi junto.
       this.perdeu(id);
+      this.ouvintesNos.forEach((f) => f(id));
     }
   }
 

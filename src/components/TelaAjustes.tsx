@@ -13,7 +13,8 @@ import {Rolagem} from './Rolagem';
 import {CartaoQr} from './CartaoQr';
 import {useEscolhaAdiada} from '../app/escolha';
 import {ContextoFoco} from '../app/foco';
-import {Pisca} from './Pisca';
+import {Cobertura} from './Cobertura';
+import {EsqueletoOpcoes, EsqueletoPagina} from './Esqueletos';
 import {valorDe, type Escolhas, type MemoriaAjustes} from '../domain/ajustes';
 import {VERSAO} from '../domain/catalogo';
 import {
@@ -55,8 +56,16 @@ function useDestino(id: string) {
   const foco = useContext(ContextoFoco);
   const guia = useRef<Guia>(null);
   useEffect(() => {
-    const no = foco?.no(id);
-    guia.current?.setDestinations?.(no ? [no] : []);
+    const apontar = () => {
+      const no = foco?.no(id);
+      guia.current?.setDestinations?.(no ? [no] : []);
+    };
+    apontar();
+    return foco?.ouvirNos((mudou) => {
+      if (mudou === id) {
+        apontar();
+      }
+    });
   }, [foco, id]);
   return guia;
 }
@@ -118,14 +127,14 @@ interface Props {
 /**
  * Configurações em duas colunas: os ajustes à esquerda e, à direita, o título, a explicação
  * e as opções do ajuste focado. Como nas abas, focar já escolhe o que se vê, o conteúdo só
- * monta quando o foco assenta, e entra piscando. OK ou → levam à opção marcada; ← e Voltar
+ * monta quando o foco assenta; até lá há o esqueleto. OK ou → levam à opção marcada; ← e Voltar
  * voltam. O estado fica aqui, para o Início não redesenhar. O ajuste escolhido fica sempre
  * ativado; sair para outro destino o devolve ao primeiro.
  */
 export function TelaAjustes({titulo, ajustes, memoria, onFocar}: Props) {
   const foco = useContext(ContextoFoco);
   const [escolhas, setEscolhas] = useState(memoria.escolhas);
-  const {vista, aplicada, escolher, aplicarJa} = useEscolhaAdiada(
+  const {vista, aplicada, pronta, escolher, aplicarJa} = useEscolhaAdiada(
     memoria.ultimo,
     duracao.assentar,
   );
@@ -236,7 +245,7 @@ export function TelaAjustes({titulo, ajustes, memoria, onFocar}: Props) {
       </TVFocusGuideView>
       <View style={estilos.divisoria} />
       <TVFocusGuideView ref={guiaOpcoes} style={estilos.direita}>
-        {ajuste.info ? (
+        {!pronta ? null : ajuste.info ? (
           // Só de leitura: uma página centrada que rola pela barra, o único focável.
           <View style={estilos.pagina}>
             <Rolagem
@@ -274,7 +283,6 @@ export function TelaAjustes({titulo, ajustes, memoria, onFocar}: Props) {
                 </View>
               </View>
             </Rolagem>
-            <Pisca chave={ajuste.id} />
           </View>
         ) : (
           <View style={estilos.conteudo}>
@@ -293,9 +301,13 @@ export function TelaAjustes({titulo, ajustes, memoria, onFocar}: Props) {
                 />
               ))}
             </View>
-            <Pisca chave={ajuste.id} />
           </View>
         )}
+        <View style={estilos.pagina} pointerEvents="none">
+          <Cobertura chave={ajuste.id} pronto={pronta}>
+            {ajustes[vista].info ? <EsqueletoPagina /> : <EsqueletoOpcoes />}
+          </Cobertura>
+        </View>
       </TVFocusGuideView>
     </View>
   );

@@ -9,22 +9,13 @@ import React, {
 } from 'react';
 import {Animated, Pressable, StyleSheet, Text, View} from 'react-native';
 import {Carousel, type CarouselRenderInfo} from '@amazon-devices/vega-carousel';
-import {ABAS} from '../domain/catalogo';
 import type {Aba} from '../domain/tipos';
 import {criarAdaptador} from '../app/adaptador';
 import {useBotao} from '../app/botao';
 import {useTemporizador} from '../app/temporizador';
 import {corDoEstado, corDoTraco} from './BotaoFoco';
 import {Camadas} from './Camadas';
-import {
-  abas,
-  cor,
-  duracao,
-  escala,
-  fonte,
-  geo,
-  tipo,
-} from '../theme/tokens';
+import {abas, cor, duracao, escala, fonte, geo, tipo} from '../theme/tokens';
 
 /** x do texto da aba selecionada: o mesmo do título do cartão em foco. */
 const X_TEXTO = geo.focoX + geo.bordaFoco + geo.respiro;
@@ -37,17 +28,18 @@ const ESTILO_ABAS = {
 
 const ANIMACAO_ABAS = {itemScrollDuration: duracao.passoAba};
 
-const adaptador = criarAdaptador<Aba>(ABAS);
-
 /** Id da aba no controle de foco. */
-export const focoDaAba = (indice: number): string => `aba:${ABAS[indice].id}`;
+export const focoDaAba = (id: string): string => `aba:${id}`;
 
 interface Props {
-  selecionada: number;
-  onSelecionar: (indice: number) => void;
+  /** Vêm com a carga das matérias. */
+  itens: Aba[];
+  /** Id da aba. */
+  selecionada: string;
+  onSelecionar: (id: string) => void;
   onFocar: () => void;
   /** OK numa aba: o foco vai para o 1º cartão da editoria. */
-  onEntrar: (indice: number) => void;
+  onEntrar: (id: string) => void;
   /** Coluna aberta: os peeks da esquerda somem. */
   coluna: boolean;
 }
@@ -57,13 +49,14 @@ interface Props {
  * chave dele muda: uma prop nova passada pelo `renderItem` não chegaria às abas montadas.
  */
 interface EstadoAbas {
+  /** Posição da selecionada. */
   selecionada: number;
   /** Foco nas abas: todas sobem para `tinta`. */
   zona: boolean;
   coluna: boolean;
-  aoReceber: (indice: number) => void;
+  aoReceber: (id: string) => void;
   aoSair: () => void;
-  aoEntrar: (indice: number) => void;
+  aoEntrar: (id: string) => void;
 }
 
 const ContextoAbas = createContext<EstadoAbas>({
@@ -78,8 +71,8 @@ const ContextoAbas = createContext<EstadoAbas>({
 function AbaItem({aba, indice}: {aba: Aba; indice: number}) {
   const {selecionada, zona, coluna, aoReceber, aoSair, aoEntrar} =
     useContext(ContextoAbas);
-  const botao = useBotao(focoDaAba(indice), escala.pressBotao, {
-    onFocus: () => aoReceber(indice),
+  const botao = useBotao(focoDaAba(aba.id), escala.pressBotao, {
+    onFocus: () => aoReceber(aba.id),
     onBlur: aoSair,
   });
   const ativa = indice === selecionada;
@@ -103,7 +96,7 @@ function AbaItem({aba, indice}: {aba: Aba; indice: number}) {
       aria-label={aba.rotulo}
       aria-selected={ativa}
       style={coluna && indice <= selecionada && estilos.escondida}
-      onPress={() => aoEntrar(indice)}>
+      onPress={() => aoEntrar(aba.id)}>
       <Animated.View style={[estilos.aba, botao.estilo]}>
         <Camadas
           destaque={botao.destaque}
@@ -127,18 +120,30 @@ const renderAba = ({item, index}: CarouselRenderInfo<Aba>) => (
  * com a coluna aberta) e as seguintes são cortadas pela borda direita. Nas abas o foco é a
  * seleção.
  */
-function AbasBase({selecionada, onSelecionar, onFocar, onEntrar, coluna}: Props) {
+function AbasBase({
+  itens,
+  selecionada: idSelecionada,
+  onSelecionar,
+  onFocar,
+  onEntrar,
+  coluna,
+}: Props) {
+  const adaptador = useMemo(() => criarAdaptador<Aba>(itens), [itens]);
+  const selecionada = Math.max(
+    0,
+    itens.findIndex((a) => a.id === idSelecionada),
+  );
   const [zona, setZona] = useState(false);
   const apagarZona = useTemporizador();
   /** Só na montagem: depois, quem move a seleção é o próprio Carousel. */
   const inicial = useRef(selecionada).current;
 
   const aoReceber = useCallback(
-    (indice: number) => {
+    (id: string) => {
       apagarZona.cancelar();
       setZona(true);
       onFocar();
-      onSelecionar(indice);
+      onSelecionar(id);
     },
     [apagarZona, onFocar, onSelecionar],
   );
