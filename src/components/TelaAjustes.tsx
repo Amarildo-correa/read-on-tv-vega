@@ -14,7 +14,7 @@ import {CartaoQr} from './CartaoQr';
 import {useEscolhaAdiada} from '../app/escolha';
 import {ContextoFoco} from '../app/foco';
 import {Cobertura} from './Cobertura';
-import {EsqueletoOpcoes, EsqueletoPagina} from './Esqueletos';
+import {EsqueletoOpcoes} from './Esqueletos';
 import {valorDe, type Escolhas, type MemoriaAjustes} from '../domain/ajustes';
 import {VERSAO} from '../domain/catalogo';
 import {
@@ -305,7 +305,7 @@ export function TelaAjustes({titulo, ajustes, memoria, onFocar}: Props) {
         )}
         <View style={estilos.pagina} pointerEvents="none">
           <Cobertura chave={ajuste.id} pronto={pronta}>
-            {ajustes[vista].info ? <EsqueletoPagina /> : <EsqueletoOpcoes />}
+            <EsqueletoOpcoes />
           </Cobertura>
         </View>
       </TVFocusGuideView>

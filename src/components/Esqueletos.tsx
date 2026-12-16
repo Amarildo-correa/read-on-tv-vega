@@ -51,7 +51,7 @@ function EsqueletoAbas() {
   );
 }
 
-/** Opções de um ajuste: o título, a explicação e as opções. */
+/** A coluna direita de Configurações, a mesma forma para qualquer ajuste: título, explicação e opções. */
 export const EsqueletoOpcoes = memo(function Opcoes() {
   return (
     <View style={estilos.opcoes}>
@@ -64,22 +64,6 @@ export const EsqueletoOpcoes = memo(function Opcoes() {
       <View style={estilos.listaOpcoes}>
         <Bloco w={geo.navItem.w} h={geo.navItem.h} />
         <Bloco w={geo.navItem.w} h={geo.navItem.h} />
-      </View>
-    </View>
-  );
-});
-
-/** Página de um item só de leitura: centrada, com o QR e os blocos de texto. */
-export const EsqueletoPagina = memo(function Pagina() {
-  return (
-    <View style={estilos.pagina}>
-      <View style={estilos.colunaPagina}>
-        <Bloco w={geo.ajustes.conteudo * 0.6} h={tipo.titulo.fontSize} />
-        <Bloco w={geo.ajustes.conteudo * 0.8} h={tipo.apoio.fontSize} />
-        <Bloco w={geo.qr.quadro} h={geo.qr.quadro} />
-        {[0.9, 1, 0.7].map((f) => (
-          <Bloco key={f} w={geo.ajustes.conteudo * f} h={tipo.apoio.fontSize} />
-        ))}
       </View>
     </View>
   );
@@ -235,8 +219,6 @@ const estilos = StyleSheet.create({
     marginTop: geo.ajustes.vaoOpcoes,
     rowGap: geo.ajustes.entreOpcoes,
   },
-  pagina: {flex: 1, alignItems: 'center', justifyContent: 'center'},
-  colunaPagina: {width: geo.ajustes.conteudo, rowGap: geo.ajustes.entreBlocos},
   materia: {
     position: 'absolute',
     left: geo.focoX,
