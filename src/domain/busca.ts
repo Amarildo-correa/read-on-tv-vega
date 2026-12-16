@@ -209,6 +209,9 @@ export function posicaoDe(id: string): {linha: number; coluna: number} {
 /** Onde o foco entra no teclado: a primeira tecla. */
 export const TECLA_ENTRADA = '0-0';
 
+/** Onde o foco entra ao subir de baixo do teclado: ESPAÇO. */
+export const TECLA_BASE = '4-0';
+
 /** O texto depois de uma tecla de edição; as outras (modo, pesquisar) o deixam como está. */
 export function aplicar(texto: string, acao: AcaoTecla): string {
   switch (acao.tipo) {

@@ -51,6 +51,28 @@ export const estilos = StyleSheet.create({
     textDecorationColor: cor.foco,
     textDecorationStyle: 'solid',
   },
+  historico: {
+    flex: 1,
+    marginLeft: geo.tela_destino.tituloX + geo.busca.recuoTitulo,
+    marginRight: geo.margemX,
+    marginTop: geo.busca.historico.topo,
+    marginBottom: geo.margemY,
+  },
+  tituloHistorico: {
+    ...tipo.apoio,
+    fontFamily: fonte.semi,
+    color: cor.cinzaEscuro,
+    includeFontPadding: false,
+    marginBottom: geo.busca.historico.vao,
+  },
+  listaHistorico: {flex: 1},
+  itemHistorico: {height: geo.busca.historico.item},
+  conteudoHistorico: {flex: 1, justifyContent: 'center'},
+  textoHistorico: {
+    ...tipo.menuTitulo,
+    fontFamily: fonte.semi,
+    includeFontPadding: false,
+  },
   faixa: {
     position: 'absolute',
     height: geo.busca.tecla.h,

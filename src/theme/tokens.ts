@@ -97,6 +97,8 @@ export const geo = {
     /** Do começo da tecla ao começo da letra A (centrada na casa): alinha o título com ela. */
     recuoTitulo: u(30),
     pilula: {h: u(64), vao: u(12)},
+    /** Histórico: o vão abaixo do teclado, o do título e a altura de cada item. */
+    historico: {topo: u(24), vao: u(8), item: u(60)},
   },
   /** Configurações: a coluna dos ajustes, a divisória e a das opções. */
   ajustes: {

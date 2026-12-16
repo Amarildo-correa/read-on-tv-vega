@@ -20,6 +20,9 @@ import {
 /** Id de uma tecla no controle de foco. */
 export const focoDaTecla = (id: string): string => `tecla:${id}`;
 
+/** Id de um item do histórico no controle de foco. */
+export const focoDoHistorico = (id: string): string => `historico:${id}`;
+
 /** Ids de foco (do controle da tela) para onde cada borda do teclado leva; falta = preso. */
 export type Saidas = Partial<Record<Direcao, string>>;
 

@@ -35,3 +35,7 @@ id = "com.amazon.audio.control"
 # Eventos do controle remoto (OK longo, menu, voltar) via useTVEventHandler.
 [[wants.service]]
 id = "com.amazon.inputd.service"
+
+# Teste de voz (src/app/voz.ts): grava o microfone com a tecla de assistente.
+[[wants.privilege]]
+id = "com.amazon.audio.privilege.microphone.access"

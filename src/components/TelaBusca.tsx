@@ -9,6 +9,7 @@ import {findNodeHandle, View} from 'react-native';
 import {useTVEventHandler} from '@amazon-devices/react-native-kepler';
 import {Faixa} from './busca/Faixa';
 import {Grade} from './busca/Grade';
+import {Historico} from './busca/Historico';
 import {estilos} from './busca/estilos';
 import {Visor} from './busca/Visor';
 import {useValor} from '../app/entrada';
@@ -16,6 +17,7 @@ import {ContextoFoco} from '../app/foco';
 import {
   destinoDe,
   focoDaTecla,
+  focoDoHistorico,
   precisaDeCodigo,
   type Ativa,
   type Saidas,
@@ -23,11 +25,13 @@ import {
 import {
   aplicar,
   ehVariante,
+  TECLA_BASE,
   VARIANTES,
   type Direcao,
   type Modo,
   type Tecla as TeclaDados,
 } from '../domain/busca';
+import {historicoVoz} from '../services/historicoVoz';
 import {duracao} from '../theme/tokens';
 
 /** Sem saídas declaradas, as bordas do teclado prendem o foco. */
@@ -173,12 +177,16 @@ export function TelaBusca({onAviso, onFocar, saidas: aoRedor}: Props) {
         return;
       }
       ultima.current = {tipo: evt.eventType, quando: agora};
+      // O histórico fica logo abaixo do teclado; vazio, vale a saída declarada.
+      const [recente] = historicoVoz.ler();
       const rumo = destinoDe(
         modoAtual.current,
         origem,
         faixa.ler(),
         direcao,
-        saidas,
+        recente
+          ? {...saidas, baixo: focoDoHistorico(recente.id)}
+          : saidas,
       );
       if (rumo && 'foco' in rumo) {
         controle?.pedir(rumo.foco);
@@ -209,6 +217,11 @@ export function TelaBusca({onAviso, onFocar, saidas: aoRedor}: Props) {
           onSair={aoSair}
         />
       </View>
+      <Historico
+        onFocar={onFocar}
+        cima={focoDaTecla(TECLA_BASE)}
+        esquerda={saidas.esquerda}
+      />
     </View>
   );
 }
