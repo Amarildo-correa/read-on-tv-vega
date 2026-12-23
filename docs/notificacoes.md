@@ -27,13 +27,12 @@ aviso é o toast do próprio Fire TV. Validado num Fire TV Stick com Vega OS 2.1
 2. Pegue o ID de registro no log do Stick: `loggingctl log -f -v com.readontv.vega`, linha `[adm] id de registro`.
 3. No [console do ADM](https://developer.amazon.com/adm/console), preencha o Client ID e o Client Secret (em Web Settings
    do perfil de segurança "Read on TV") e o ID de registro.
-4. Escolha **Data message**, com as chaves `title` e `body`, e envie. O toast aparece em cerca de 5 s.
+4. Escolha **Notification message**, preencha `title` e `body`, e envie. O toast aparece em cerca de 5 s.
 
 O Client ID é o de Web Settings, não o que vem dentro da API key. O console apaga o formulário a cada envio. O ID de
 registro continuou o mesmo ao reinstalar por cima, mas pode mudar: use sempre o do log. Não o publique.
 
-**Use Data message.** Com Notification message, o ADM tenta publicar ele mesmo uma notificação comum, que não apareceu com
-o app fechado.
+**Use Notification message.** Ela aparece com o app aberto ou fechado (validado no Stick em 2026-12-23).
 
 ## O toast
 
