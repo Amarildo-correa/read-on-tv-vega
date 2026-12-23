@@ -13,6 +13,13 @@ min = "2.0"
 target = "2.0"
 
 [needs]
+# O ponto depois de `media` é do formato da Amazon.
+[[needs.module]]
+id = "/com.amazon.kepler.media.@IAccountLogin1"
+
+[[needs.module]]
+id = "/com.amazon.kepler.media@IContentLauncher1"
+
 # Notificações (ADM): registrar o aparelho e receber mensagens.
 [[needs.privilege]]
 id = "com.amazon.device-messaging.privilege.access"
@@ -28,14 +35,38 @@ uri = "readontv://materia"
 sender-privileges = ["*"]
 receiver-privileges = ["self"]
 
+# Deep link da Busca (readontv://search?q=...).
+[[message]]
+uri = "readontv://search"
+sender-privileges = ["*"]
+receiver-privileges = ["self"]
+
+# Abertura pelo Content Launcher (Alexa e busca do Fire TV).
+[[message]]
+uri = "pkg://com.readontv.vega.main"
+sender-privileges = ["*"]
+receiver-privileges = ["self"]
+
 [offers]
+[[offers.interaction]]
+id = "com.readontv.vega.main"
+
+# Quem lê o Account Login é o sistema.
+[[offers.service]]
+id = "com.readontv.vega.interface.provider"
+required-privileges = ["com.amazon.multimedia.privilege.session.manage"]
+
+[[offers.module]]
+id = "/com.readontv.vega.module@IUris1"
+includes-messages = ["pkg://com.readontv.vega.main"]
+
 [[offers.message-target]]
 uses-component = "com.readontv.vega.main"
-uris = ["readontv://materia"]
+uris = ["readontv://materia", "readontv://search"]
 
 [[offers.module]]
 id = "/com.readontv.vega@IDeepLinks"
-includes-messages = ["readontv://materia"]
+includes-messages = ["readontv://materia", "readontv://search"]
 
 [wants]
 [[wants.module]]
@@ -52,7 +83,14 @@ id = "com.amazon.ace.messaging.service"
 id = "com.readontv.vega.main"
 runtime-module = "/com.amazon.kepler.runtime.react_native_kepler_4@IReactNativeKepler_0"
 launch-type = "singleton"
-categories = ["com.amazon.category.main"]
+# kepler.media: Content Launcher. kva: navegação por voz na tela ("Alexa, selecione ...").
+categories = ["com.amazon.category.main", "com.amazon.category.kepler.media", "com.amazon.category.kva"]
+
+# Responde ao sistema se há conta conectada (service.js), sem abrir a tela.
+[[components.service]]
+id = "com.readontv.vega.interface.provider"
+runtime-module = "/com.amazon.kepler.runtime.react_native_kepler_headless_4@IReactNativeKeplerHeadless_0"
+launch-type = "singleton"
 
 # Recebe as mensagens do ADM (task.js), num processo à parte da tela.
 [[components.task]]
@@ -62,6 +100,9 @@ runtime-module = "/com.amazon.kepler.runtime.react_native_kepler_4@IReactNativeK
 [processes]
 [[processes.group]]
 component-ids = ["com.readontv.vega.main"]
+
+[[processes.group]]
+component-ids = ["com.readontv.vega.interface.provider"]
 
 [[processes.group]]
 component-ids = ["com.readontv.vega.amazon-device-messaging-receiver"]
@@ -81,5 +122,22 @@ id = "com.amazon.inputd.service"
 # Teste de voz (src/app/voz.ts): grava o microfone com a tecla de assistente.
 [[wants.privilege]]
 id = "com.amazon.audio.privilege.microphone.access"
+
+# Content Launcher e Account Login (docs/voz-alexa.md). O partner-id vem da Amazon, com a integração
+# de catálogo; este é só um marcador de desenvolvimento, e a Alexa não o reconhece.
+[[extras]]
+key = "interface.provider"
+component-id = "com.readontv.vega.main"
+
+[extras.value.application]
+[[extras.value.application.interface]]
+interface_name = "com.amazon.kepler.media.IContentLauncherServer"
+attribute_options = ["partner-id"]
+static-values = { partner-id = "readontv_dev" }
+
+[[extras.value.application.interface]]
+interface_name = "com.amazon.kepler.media.IAccountLoginServer"
+attribute_options = ["Status"]
+override_attribute_component = { Status = "com.readontv.vega.interface.provider" }
 
 # A API key do ADM não fica aqui: vem do .env e entra só durante o build (scripts/compilar.js).

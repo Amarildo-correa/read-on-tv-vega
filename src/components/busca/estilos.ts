@@ -7,6 +7,21 @@ export const LARGURA_TECLADO = geo.busca.tecla.w * COLUNAS;
 /** Estilos da Busca, num só lugar: as peças em `components/busca/` e a tela os compartilham. */
 export const estilos = StyleSheet.create({
   tela: {flex: 1, flexDirection: 'row'},
+  /** Camada dos resultados: opaca, do pé do título ao pé da tela; o cartão alinha com o título. */
+  resultados: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: geo.focoY,
+    bottom: 0,
+    paddingLeft:
+      geo.tela_destino.tituloX +
+      geo.busca.recuoTitulo -
+      geo.bordaFoco -
+      geo.respiro,
+    backgroundColor: cor.fundo,
+    overflow: 'hidden',
+  },
   visor: {
     position: 'absolute',
     left: geo.tela_destino.tituloX + geo.busca.recuoTitulo,

@@ -22,14 +22,23 @@ import {
   SecurityManager,
 } from '@amazon-devices/security-manager-lib';
 import {emBase64, emWav} from '../domain/wav';
+import {pedidoDaFala} from '../domain/pedido';
 import {avisarDeFora} from './avisos';
+import {pedir} from './pedidos';
 import {TEXTO_SEM_SOM, TEXTO_SERVIDOR_FORA} from '../domain/historico';
+
+/**
+ * Liga a gravação de voz. Com `false`, o app não escuta a abertura da Alexa, não abre o
+ * microfone, não pede a permissão e não fala com o PC: a Alexa fica com o microfone só para ela.
+ */
+const GRAVACAO_DE_VOZ: boolean = false;
 
 const MICROFONE = 'com.amazon.audio.privilege.microphone.access';
 const TAXA = 16000;
 /** Um décimo de segundo de PCM mono de 16 bits. */
 const BLOCO = 3200;
-const MUDOS_PARA_ENCERRAR = 3;
+/** 1 s: a Alexa deixa o microfone em zero por uns 0,6 s logo no começo (medido no Stick). */
+const MUDOS_PARA_ENCERRAR = 10;
 /** Sem nenhum som nesse tempo, não é a Alexa+ ouvindo. */
 const ESPERA_SOM_MS = 2000;
 const LIMITE_MS = 30000;
@@ -147,10 +156,13 @@ async function enviar(blocos: ArrayBuffer[]) {
   const texto = await resposta.text();
   log('resposta do PC:', resposta.status, texto || '(vazio: gravação ruim)');
   // O servidor já pôs o texto no histórico dele: só aparece na Busca ao apertar Atualizar.
+  const pedido = pedidoDaFala(texto);
+  if (pedido) {
+    pedir(pedido);
+  }
 }
 
-/** Uma vez, na raiz do app: vale em todas as telas. */
-export function useVoz() {
+function useGravacao() {
   const gravando = useRef(false);
   const permitido = useRef(false);
   const estadoDoApp = useKeplerAppStateManager();
@@ -193,3 +205,6 @@ export function useVoz() {
     return () => blur.remove();
   }, [estadoDoApp]);
 }
+
+/** Uma vez, na raiz do app: vale em todas as telas. */
+export const useVoz: () => void = GRAVACAO_DE_VOZ ? useGravacao : () => {};

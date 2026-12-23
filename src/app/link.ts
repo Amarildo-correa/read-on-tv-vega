@@ -1,14 +1,15 @@
 import {useCallback, useEffect, useRef} from 'react';
 import {Linking} from 'react-native';
 import type {NavigationContainerRefWithCurrent} from '@amazon-devices/react-navigation__native';
-import {idDoLink} from '../domain/link';
+import {buscaDoLink, idDoLink} from '../domain/link';
 import type {PilhaRaiz} from '../App';
+import {pedir} from './pedidos';
 
 /**
- * Abre a Matéria pedida por deep link, com o app fechado (`getInitialURL`) ou já aberto (evento
+ * Atende os deep links (matéria e busca), com o app fechado (`getInitialURL`) ou já aberto (evento
  * `url`). Devolve o `onReady` da navegação: um link que chega antes dela espera por ele.
  */
-export function useLinkDaMateria(
+export function useDeepLinks(
   navegacao: NavigationContainerRefWithCurrent<PilhaRaiz>,
 ): () => void {
   const pendente = useRef<string | undefined>(undefined);
@@ -24,6 +25,12 @@ export function useLinkDaMateria(
   useEffect(() => {
     const abrir = (url: string | null) => {
       console.log('[link] ' + url);
+      const texto = buscaDoLink(url);
+      if (texto !== undefined) {
+        // Mesmo caminho dos pedidos de voz, que já esperam a navegação.
+        pedir({acao: 'procurar', texto});
+        return;
+      }
       pendente.current = idDoLink(url) ?? pendente.current;
       abrirPendente();
     };

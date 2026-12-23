@@ -102,6 +102,9 @@ function comando(modo: Modo, l: number): Tecla | null {
 /** Cada linha tem as teclas e, onde não há tecla, um vazio (`null`) de uma célula. */
 export type LinhaGrade = (Tecla | null)[];
 
+/** Onde o foco fica ao fechar os resultados, ou se a busca não achou nada. */
+export const TECLA_PESQUISAR = '4-2';
+
 /** A grade inteira de um modo: 4 linhas de caracteres e a das ações de texto (calculada uma vez). */
 export function grade(modo: Modo): LinhaGrade[] {
   return (CACHE_GRADE[modo] ??= montarGrade(modo));
@@ -130,7 +133,7 @@ function montarGrade(modo: Modo): LinhaGrade[] {
       largura: 2,
     },
     {
-      id: '4-2',
+      id: TECLA_PESQUISAR,
       rotulo: 'PESQUISAR',
       aria: 'Pesquisar',
       acao: {tipo: 'pesquisar'},

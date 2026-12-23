@@ -24,7 +24,8 @@ import {Recado} from '../components/Recado';
 import {ouvirAvisos} from '../app/avisos';
 import {TelaAjustes, focoDoAjuste} from '../components/TelaAjustes';
 import {TelaBusca} from '../components/TelaBusca';
-import {FOCO_ATUALIZAR} from '../app/buscaFoco';
+import {FOCO_ATUALIZAR, focoDaTecla} from '../app/buscaFoco';
+import {ouvirBuscas, pedir, type BuscaPedida} from '../app/pedidos';
 import {TelaDestino, focoDoBotao} from '../components/TelaDestino';
 import {Trilho} from '../components/Trilho';
 import {criarAdaptador} from '../app/adaptador';
@@ -38,6 +39,7 @@ import {useTeclasRemoto} from '../app/teclas';
 import {useTemporizador} from '../app/temporizador';
 import {ABA_TODAS, ACAO_INICIAL, NAV, NAV_INICIO} from '../domain/catalogo';
 import {MemoriaAjustes} from '../domain/ajustes';
+import {TECLA_PESQUISAR} from '../domain/busca';
 import {lerEscolhas} from '../services/preferencias';
 import {fotosAdiante} from '../domain/antecipacao';
 import {montarLinhas, paraCartao} from '../domain/materias';
@@ -55,12 +57,14 @@ import type {PilhaRaiz} from '../App';
 
 type Props = StackScreenProps<PilhaRaiz, 'Inicio'>;
 
-/** Onde começa, a partir do foco, o que as listas ainda não montaram. */
+const NAV_BUSCA = NAV.findIndex((n) => n.id === 'busca');
+
 /** Saídas do teclado da Busca: a esquerda leva ao botão Busca da coluna de navegação. */
 const SAIDAS_BUSCA = {
-  esquerda: focoDoDestino(NAV.findIndex((n) => n.id === 'busca')),
+  esquerda: focoDoDestino(NAV_BUSCA),
 };
 
+/** Onde começa, a partir do foco, o que as listas ainda não montaram. */
 const JANELA_ADIANTE = {
   primeiraLinha: listaLinhas.renderizadas - listaLinhas.deslocadas,
   linhas: antecipacao.linhas,
@@ -96,6 +100,12 @@ export function Inicio({navigation}: Props) {
     saiu: menuSaiu,
     estaAberto: menuAberto,
   } = useMenuContexto();
+  /** A última busca (teclado, voz ou deep link); vale enquanto a Busca está na tela. */
+  const [busca, setBusca] = useState<BuscaPedida | null>(null);
+  /** Os resultados estão por cima do teclado; o Voltar os tira, sem desmontar a Busca. */
+  const [comResultados, setComResultados] = useState(false);
+  /** Onde o foco entra na Busca: o cartão em que estava, ou PESQUISAR sem os resultados. */
+  const focoBusca = useRef<string | undefined>(undefined);
   const [recado, setRecado] = useState('');
   /** Muda para remontar as linhas do começo (OK numa aba). */
   const [volta, setVolta] = useState(0);
@@ -153,6 +163,35 @@ export function Inicio({navigation}: Props) {
   // Recados de quem não tem tela (a gravação de voz) saem no mesmo toast.
   useEffect(() => ouvirAvisos(avisar), [avisar]);
 
+  // O foco, quem leva é o efeito do conteúdo.
+  useEffect(
+    () =>
+      ouvirBuscas((pedida) => {
+        limparMenu();
+        zona.current = 'conteudo';
+        const [primeira] = pedida.materias;
+        focoBusca.current = primeira
+          ? focoDoCartao(primeira.id)
+          : focoDaTecla(TECLA_PESQUISAR);
+        escolherNav(NAV_BUSCA);
+        aplicarNav();
+        setBusca(pedida);
+        setComResultados(primeira !== undefined);
+      }),
+    [limparMenu, escolherNav, aplicarNav],
+  );
+
+  const pesquisar = useCallback(
+    (texto: string) => {
+      if (texto.trim() === '') {
+        avisar('Digite o que você quer pesquisar');
+      } else {
+        pedir({acao: 'procurar', texto: texto.trim()});
+      }
+    },
+    [avisar],
+  );
+
   const abrirMateria = useCallback(
     (item: CartaoVisao) => navigation.navigate('Materia', {id: item.id}),
     [navigation],
@@ -171,7 +210,7 @@ export function Inicio({navigation}: Props) {
         return focoDoAjuste(destino.tela.ajustes[memoriaAjustes.ultimo].id);
       }
       if (destino.tela?.teclado) {
-        return FOCO_ATUALIZAR;
+        return focoBusca.current ?? FOCO_ATUALIZAR;
       }
       if (destino.tela?.botoes) {
         return focoDoBotao(destino.tela.botoes[0].id);
@@ -199,7 +238,7 @@ export function Inicio({navigation}: Props) {
         foco.pedir(alvoConteudo());
       }
     }
-  }, [alvoConteudo, carga.fase, destino, foco, menuAberto, volta]);
+  }, [alvoConteudo, carga.fase, destino, foco, menuAberto, volta, busca, comResultados]);
 
   /** → na coluna leva ao cartão lembrado; sem isto, o foco cartesiano cairia nas abas. */
   const apontarPalco = useCallback(() => {
@@ -418,6 +457,12 @@ export function Inicio({navigation}: Props) {
           irParaPalco();
           return true;
         }
+        // Resultados da Busca: volta ao teclado, com o texto como estava.
+        if (comResultados) {
+          focoBusca.current = focoDaTecla(TECLA_PESQUISAR);
+          setComResultados(false);
+          return true;
+        }
         // Nas opções de um ajuste: volta para ele.
         if (destino.tela?.ajustes && memoriaAjustes.naOpcao) {
           foco.pedir(alvoConteudo());
@@ -434,6 +479,7 @@ export function Inicio({navigation}: Props) {
       memoriaAjustes,
       foco,
       alvoConteudo,
+      comResultados,
     ]),
   );
 
@@ -468,6 +514,24 @@ export function Inicio({navigation}: Props) {
     aplicarPendente();
   }, [aplicarPendente]);
 
+  const aoFocarResultado = useCallback(
+    (item: CartaoVisao) => {
+      focoBusca.current = focoDoCartao(item.id);
+      aoFocarDestino();
+    },
+    [aoFocarDestino],
+  );
+
+  /** OK num resultado; um segundo OK durante a troca não abre a matéria duas vezes. */
+  const abrirResultado = useCallback(
+    (item: CartaoVisao) => {
+      if (navigation.isFocused()) {
+        abrirMateria(item);
+      }
+    },
+    [navigation, abrirMateria],
+  );
+
   const aoFocarAba = useCallback(() => {
     zona.current = 'abas';
     aplicarNav();
@@ -479,6 +543,11 @@ export function Inicio({navigation}: Props) {
       aplicarAba();
       apontarPalco();
       escolherNav(i);
+      if (i !== NAV_BUSCA) {
+        setBusca(null);
+        setComResultados(false);
+        focoBusca.current = undefined;
+      }
       abrirColuna();
     },
     [aplicarAba, apontarPalco, escolherNav, abrirColuna],
@@ -524,6 +593,11 @@ export function Inicio({navigation}: Props) {
                 saidas={SAIDAS_BUSCA}
                 onAviso={avisar}
                 onFocar={aoFocarDestino}
+                busca={busca}
+                comResultados={comResultados}
+                onPesquisar={pesquisar}
+                onFocarResultado={aoFocarResultado}
+                onAbrir={abrirResultado}
               />
             ) : destino.tela ? (
               <TelaDestino

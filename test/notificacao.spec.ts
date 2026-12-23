@@ -4,7 +4,12 @@ import {
   tempoDaMensagem,
   textoDaMensagem,
 } from '../src/domain/notificacao';
-import {idDoLink, linkDaMateria} from '../src/domain/link';
+import {
+  buscaDoLink,
+  idDoLink,
+  linkDaBusca,
+  linkDaMateria,
+} from '../src/domain/link';
 
 describe('textoDaMensagem', () => {
   it('junta título e corpo da notificação', () => {
@@ -51,6 +56,23 @@ describe('link da matéria', () => {
     expect(idDoLink(linkDaMateria('123'))).toBe('123');
     for (const url of [null, '', 'pkg://com.readontv.vega.main', 'readontv://materia?id=a']) {
       expect(idDoLink(url)).toBeUndefined();
+    }
+  });
+});
+
+describe('deep link da Busca', () => {
+  it('lê o texto de search?q=', () => {
+    expect(buscaDoLink(linkDaBusca('São Paulo'))).toBe('São Paulo');
+    expect(buscaDoLink('readontv://search?q=meio+ambiente')).toBe(
+      'meio ambiente',
+    );
+    for (const url of [
+      null,
+      'readontv://search?q=',
+      'readontv://search?q=%',
+      'readontv://materia?id=1',
+    ]) {
+      expect(buscaDoLink(url)).toBeUndefined();
     }
   });
 });

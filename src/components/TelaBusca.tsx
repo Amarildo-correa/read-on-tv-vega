@@ -12,9 +12,11 @@ import {Atualizar} from './busca/Atualizar';
 import {Faixa} from './busca/Faixa';
 import {Grade} from './busca/Grade';
 import {Historico} from './busca/Historico';
+import {Resultados} from './busca/Resultados';
 import {estilos} from './busca/estilos';
 import {Visor} from './busca/Visor';
 import {useValor} from '../app/entrada';
+import type {BuscaPedida} from '../app/pedidos';
 import {ContextoFoco} from '../app/foco';
 import {
   destinoDe,
@@ -35,6 +37,7 @@ import {
   type Tecla as TeclaDados,
 } from '../domain/busca';
 import {TEXTO_SEM_HISTORICO, type ItemHistorico} from '../domain/historico';
+import type {CartaoVisao} from '../domain/tipos';
 import {buscarHistorico} from '../services/historicoVoz';
 import {duracao} from '../theme/tokens';
 
@@ -53,7 +56,7 @@ const DIRECAO: Record<string, Direcao | undefined> = {
 const DEDUPE_MS = 120;
 
 interface Props {
-  /** OK em PESQUISAR: mostra o recado. */
+  /** Mostra um recado. */
   onAviso: (texto: string) => void;
   /** Uma tecla recebeu o foco. Tem de ser estável. */
   onFocar?: () => void;
@@ -62,7 +65,19 @@ interface Props {
    * novo em volta do teclado: uma entrada aqui, sem mexer na tela.
    */
   saidas?: Saidas;
+  /** OK em PESQUISAR, com o texto digitado. Tem de ser estável. */
+  onPesquisar?: (texto: string) => void;
+  /** A última busca feita (teclado, voz ou deep link): o texto vai ao título. */
+  busca?: BuscaPedida | null;
+  /** Os resultados estão por cima do teclado. */
+  comResultados?: boolean;
+  /** Um cartão de resultado recebeu o foco. Tem de ser estável. */
+  onFocarResultado?: (item: CartaoVisao) => void;
+  /** OK num cartão de resultado. Tem de ser estável. */
+  onAbrir?: (item: CartaoVisao) => void;
 }
+
+const NADA = () => {};
 
 /**
  * Busca: o texto digitado em tamanho de título no topo e, abaixo, o teclado e, à direita dele, o histórico de voz. O teclado é do
@@ -71,7 +86,16 @@ interface Props {
  * Esta tela só orquestra: o desenho é de `components/busca/` e o destino do foco, de
  * `app/buscaFoco.ts`.
  */
-export function TelaBusca({onAviso, onFocar, saidas: aoRedor}: Props) {
+export function TelaBusca({
+  onAviso,
+  onFocar,
+  saidas: aoRedor,
+  onPesquisar = NADA,
+  busca,
+  comResultados = false,
+  onFocarResultado = NADA,
+  onAbrir = NADA,
+}: Props) {
   const controle = useContext(ContextoFoco);
   const entrada = useValor('');
   const faixa = useValor<Ativa | null>(null);
@@ -104,6 +128,12 @@ export function TelaBusca({onAviso, onFocar, saidas: aoRedor}: Props) {
   const ultima = useRef({tipo: '', quando: 0});
   /** Depois de digitar uma variante o foco volta à letra, mas a faixa não reabre. */
   const calada = useRef(false);
+
+  useEffect(() => {
+    if (busca) {
+      entrada.definir(busca.texto);
+    }
+  }, [busca, entrada]);
 
   // O ↑ da 1ª linha do teclado leva ao botão Atualizar, salvo saída declarada em contrário.
   const saidas = useMemo<Saidas>(
@@ -205,7 +235,7 @@ export function TelaBusca({onAviso, onFocar, saidas: aoRedor}: Props) {
       if (acao.tipo === 'modo') {
         setModo((m) => (m === 'letras' ? 'numeros' : 'letras'));
       } else if (acao.tipo === 'pesquisar') {
-        onAviso('A busca ainda não está disponível.');
+        onPesquisar(entrada.ler());
       } else {
         entrada.definir(aplicar(entrada.ler(), acao));
       }
@@ -217,7 +247,7 @@ export function TelaBusca({onAviso, onFocar, saidas: aoRedor}: Props) {
         }
       }
     },
-    [entrada, faixa, controle, onAviso],
+    [entrada, faixa, controle, onPesquisar],
   );
 
   /** O direcional: o que `destinoDe` manda fazer (a geometria do Vega cuida do resto). */
@@ -300,6 +330,14 @@ export function TelaBusca({onAviso, onFocar, saidas: aoRedor}: Props) {
         lembrar={lembrar}
         esquerda={FOCO_ATUALIZAR}
       />
+      {busca && comResultados && (
+        <Resultados
+          key={busca.n}
+          materias={busca.materias}
+          onAbrir={onAbrir}
+          onFocar={onFocarResultado}
+        />
+      )}
     </View>
   );
 }
