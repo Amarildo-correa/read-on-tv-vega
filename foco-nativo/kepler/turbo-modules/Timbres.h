@@ -91,6 +91,24 @@ inline void microswitch(Onda& onda, double inicio, double agudo, double corpo, d
     seno(onda, inicio, 14, corpo, corpo * 0.9, 0.3 * volume, 0.2);
 }
 
+// Um "trim" da campainha de bicicleta: o martelinho bate 9 vezes, a cada 32 ms, na cúpula de
+// metal. Os parciais não são harmônicos, e o par quase igual faz o tremido do sino. A última
+// batida soa mais tempo.
+inline void trim(Onda& onda, double inicio) {
+    constexpr int kBatidas = 9;
+    for (int i = 0; i < kBatidas; i++) {
+        double const t = inicio + 32 * i;
+        double const ms = i == kBatidas - 1 ? 420 : 110;
+        double const v = i % 2 == 0 ? 1.0 : 0.8;
+        seno(onda, t, ms, 2093, 2093, 1.0 * v, 0.3);
+        seno(onda, t, ms, 2127, 2127, 0.7 * v, 0.3);
+        seno(onda, t, ms * 0.7, 3492, 3492, 0.5 * v, 0.3);
+        seno(onda, t, ms * 0.5, 5274, 5274, 0.35 * v, 0.2);
+        seno(onda, t, ms * 0.3, 7040, 7040, 0.2 * v, 0.2);
+        banda(onda, t, 4, 6000, 3, 0.25 * v);  // o choque do metal
+    }
+}
+
 // Ajusta o pico para `pico` (0 a 1 da escala) e converte para PCM de 16 bits.
 inline std::vector<int16_t> pcm(Onda const& onda, double pico) {
     double maior = 0;
@@ -102,7 +120,7 @@ inline std::vector<int16_t> pcm(Onda const& onda, double pico) {
 }
 }  // namespace timbres
 
-// Na ordem de `Som`. Os do controle têm no máximo 120 ms; o aviso, 600 ms.
+// Na ordem de `Som`. Os do controle têm no máximo 120 ms; o aviso, 1,2 s.
 inline std::array<std::vector<int16_t>, kSons> gerarTodos() {
     using namespace timbres;
 
@@ -131,12 +149,10 @@ inline std::array<std::vector<int16_t>, kSons> gerarTodos() {
     Onda borda(amostras(80));
     tom(borda, 0, 80, 220, 170, 1.0, 4);
 
-    // Aviso (notificação): duas notas de sino subindo, com um harmônico em cada.
-    Onda aviso(amostras(600));
-    seno(aviso, 12, 300, 880, 880, 1.0, 4);
-    seno(aviso, 12, 200, 1760, 1760, 0.25, 4);
-    seno(aviso, 160, 430, 1318.5, 1318.5, 0.9, 4);
-    seno(aviso, 160, 250, 2637, 2637, 0.2, 4);
+    // Aviso (notificação): campainha de bicicleta, "trim-trim".
+    Onda aviso(amostras(1150));
+    trim(aviso, 12);
+    trim(aviso, 430);
 
     // O volume é do comando, não do timbre: o direcional baixo e o OK alto.
     return {pcm(direcional, 0.22), pcm(ok, 0.85), pcm(voltar, 0.51), pcm(menu, 0.41), pcm(borda, 0.25), pcm(aviso, 0.85)};

@@ -28,7 +28,7 @@ constexpr int kTocadores = 4;
 // Um tocador só volta a tocar depois disto: o som (até 120 ms) e o desmonte do stream interno.
 constexpr int64_t kOcupadoMs = 300;
 // O toque de notificação é mais longo que os sons do controle.
-constexpr int64_t kOcupadoAvisoMs = 900;
+constexpr int64_t kOcupadoAvisoMs = 1400;
 // O Vega entrega alguns eventos duas vezes.
 constexpr int64_t kRepetidoMs = 120;
 // O Voltar é consultado mais de uma vez por aperto.
