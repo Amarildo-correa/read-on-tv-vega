@@ -32,7 +32,8 @@ aviso é o toast do próprio Fire TV. Validado num Fire TV Stick com Vega OS 2.1
 O Client ID é o de Web Settings, não o que vem dentro da API key. O console apaga o formulário a cada envio. O ID de
 registro continuou o mesmo ao reinstalar por cima, mas pode mudar: use sempre o do log. Não o publique.
 
-**Use Notification message.** Ela aparece com o app aberto ou fechado (validado no Stick em 2026-12-23).
+**Use Notification message.** Ela aparece com o app aberto, fechado ou com a interrupção forçada
+(validado no Stick em 2026-12-23).
 
 ## O toast
 
