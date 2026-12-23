@@ -1,4 +1,8 @@
-import {tempoDaMensagem, textoDaMensagem} from '../src/domain/notificacao';
+import {
+  imagemDaMensagem,
+  tempoDaMensagem,
+  textoDaMensagem,
+} from '../src/domain/notificacao';
 
 describe('textoDaMensagem', () => {
   it('junta título e corpo da notificação', () => {
@@ -20,5 +24,17 @@ describe('tempoDaMensagem', () => {
     for (const data of [{}, {time: ''}, {time: 'abc'}, {time: '-5'}, {time: '0'}] as Record<string, string>[]) {
       expect(tempoDaMensagem({data})).toBeUndefined();
     }
+  });
+});
+
+describe('imagemDaMensagem', () => {
+  const url = 'https://exemplo.com/foto.jpg';
+  it('lê o campo `image` da notificação ou dos dados', () => {
+    expect(imagemDaMensagem({notification: {image: url}})).toBe(url);
+    expect(imagemDaMensagem({data: {image: url}})).toBe(url);
+  });
+  it('ignora o que não é HTTPS', () => {
+    expect(imagemDaMensagem({})).toBeUndefined();
+    expect(imagemDaMensagem({data: {image: 'foto.jpg'}})).toBeUndefined();
   });
 });

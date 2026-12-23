@@ -23,6 +23,7 @@ export async function mostrarToast(
   titulo: string,
   corpo: string,
   segundos = DURACAO,
+  imagem = ICONE,
 ): Promise<void> {
   const modulo = TurboModuleRegistry.get<NotificationManager>(
     'NotificationManager',
@@ -36,7 +37,7 @@ export async function mostrarToast(
     // O sistema exige a descrição.
     mDescription: corpo === '' ? titulo : corpo,
     mIconUri: ICONE,
-    mLargeIconUri: ICONE,
+    mLargeIconUri: imagem,
     mTimeout: segundos,
     mLaunchTargets: [
       {

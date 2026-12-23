@@ -27,6 +27,16 @@ export function tempoDaMensagem(mensagem: MensagemAdm): number | undefined {
   return Number.isFinite(segundos) && segundos > 0 ? segundos : undefined;
 }
 
+/** URL da imagem, do campo `image` da mensagem. `undefined` se não veio ou não é HTTPS. */
+export function imagemDaMensagem(mensagem: MensagemAdm): string | undefined {
+  const url = (
+    mensagem.notification?.image ??
+    mensagem.data?.image ??
+    ''
+  ).trim();
+  return url.startsWith('https://') ? url : undefined;
+}
+
 /** Texto do recado na tela do app; vazio se a mensagem não traz nada para mostrar. */
 export function textoDaMensagem(mensagem: MensagemAdm): string {
   const {titulo, corpo} = partesDaMensagem(mensagem);
