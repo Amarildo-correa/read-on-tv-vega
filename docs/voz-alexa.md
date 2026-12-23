@@ -17,6 +17,8 @@ Pedidos enviados pelo `kcp-cli-v2`, a ferramenta da Amazon que já vem no Stick:
 | Procurar algo que não existe | recado "Nenhuma notícia encontrada" |
 | Procurar com o app em segundo plano | o app veio para a frente com os resultados |
 | Ler o Account Login, com o app aberto | `Logged In: true` |
+| Procurar "Ambiente" e "brasil", com a Busca atual | pedido aceito; "Ambiente" conferido na TV: título e cartões |
+| "Esportes" com `--auto-play` | o app recebeu "abrir"; como várias combinam, mostrou a Busca com os cartões |
 
 O deep link `readontv://search?q=economia` abriu a Busca com os resultados, com o app aberto e também com o YouTube na frente e o
 app já encerrado pelo sistema.
@@ -28,7 +30,8 @@ app já encerrado pelo sistema.
 | Pedido durante a abertura do app | o app o recebeu: falta ver o resultado na tela |
 | Fala transcrita | a fala chegou inteira ao PC e virou "Procure notícias de econômica.", mas levou 15 s: a busca do Fire TV já tinha coberto o app, e nada abriu. Falta o PC abrir o app pelo deep link e a transcrição melhorar |
 | Navegação por voz na tela | reiniciar o Stick e falar; não se sabe se aceita português |
-| Content Launcher com o app fechado | só com a Alexa de verdade: o `kcp-cli-v2` precisa do app aberto |
+| Content Launcher com o app fechado | só com a Alexa de verdade: o `kcp-cli-v2` precisa do app em execução |
+| Abrir pelo título (`--auto-play` e uma só matéria) | coberto só pelos testes automáticos; falta ver na TV |
 | Account Login com a tela fechada | o serviço existe, mas só foi consultado com o app aberto |
 
 ## Partner ID
@@ -72,7 +75,10 @@ A procura olha o título e a editoria das matérias já carregadas, sem diferenc
 
 ## Testar com o `kcp-cli-v2`
 
-O app tem de estar instalado pelo PC (sideload) e aberto, mesmo que em segundo plano.
+O app tem de estar instalado pelo PC (sideload) e em execução, mesmo que em segundo plano.
+
+`--auto-play` não leva valor: presente, o app recebe `autoPlay: true` ("abrir"); ausente, `false` ("procurar"). Escrever
+`--auto-play false` ou `--auto-play=false` dá erro.
 
 ```bash
 source ~/vega/env
@@ -94,8 +100,18 @@ printf '%s\nexit\n' "kcp-cli-v2 content-launcher launch --package-id com.readont
 
 | Mensagem | Causa |
 |---|---|
-| `No running instances` ou `no chroot directory found` | o app está fechado: abra-o |
+| `No running instances` ou `no chroot directory found` | o app não está em execução: abra-o |
 | `command status 126` | o pedido saiu do shell de outro app, e o sistema o recusou |
+
+## Testar pelo deep link
+
+Um só comando, que abre o app se ele estiver fechado. Não passa pelo Content Launcher: testa o que vem depois de o app
+receber o pedido. Espaços viram `%20`.
+
+```bash
+vega exec vda -s $D shell "vmsgr send 'readontv://search?q=meio%20ambiente'"
+vega exec vda -s $D shell "vmsgr send 'readontv://materia?id=1713200'"
+```
 
 ## Testar com a voz
 
