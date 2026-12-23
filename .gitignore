@@ -14,3 +14,5 @@ npm-debug.log
 # Gerados pelo build e pelo lint
 buildinfo.json
 generated/
+# Segredos locais: a API key do ADM (docs/adm-api-key.md)
+.env

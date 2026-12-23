@@ -6,6 +6,7 @@ import {
 import {enableFreeze, enableScreens} from '@amazon-devices/react-native-screens';
 import {NavigationContainer} from '@amazon-devices/react-navigation__native';
 import {createStackNavigator} from '@amazon-devices/react-navigation__stack';
+import {useNotificacoes} from './app/notificacoes';
 import {useVoz} from './app/voz';
 import {Inicio} from './screens/Inicio';
 import {Materia} from './screens/Materia';
@@ -28,6 +29,7 @@ const Pilha = createStackNavigator<PilhaRaiz>();
  */
 export const App = () => {
   useVoz();
+  useNotificacoes();
   // Sem segurar a splash nativa, o Vega a esconde no 1º quadro do app, antes de a imagem
   // aparecer. O app carrega por baixo enquanto ela está na tela.
   usePreventHideSplashScreen();

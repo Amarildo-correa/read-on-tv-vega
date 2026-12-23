@@ -13,9 +13,24 @@ min = "2.0"
 target = "2.0"
 
 [needs]
+# Notificações (ADM): registrar o aparelho e receber mensagens.
+[[needs.privilege]]
+id = "com.amazon.device-messaging.privilege.access"
+
+# Toast do Fire TV (src/services/toastSistema.ts). O Vega 2.1 só aceita o tipo toast de apps de
+# fora da Amazon; notificação comum volta com No Permission Error.
+[[needs.privilege]]
+id = "com.amazon.notification.privilege.post"
+
 [wants]
 [[wants.module]]
 id = "/com.amazon.kepler.net.net_manager@INetManager"
+
+[[wants.module]]
+id = "/com.amazon.ace.messaging.service@IDeviceMessaging"
+
+[[wants.service]]
+id = "com.amazon.ace.messaging.service"
 
 [components]
 [[components.interactive]]
@@ -23,6 +38,18 @@ id = "com.readontv.vega.main"
 runtime-module = "/com.amazon.kepler.runtime.react_native_kepler_4@IReactNativeKepler_0"
 launch-type = "singleton"
 categories = ["com.amazon.category.main"]
+
+# Recebe as mensagens do ADM (task.js), num processo à parte da tela.
+[[components.task]]
+id = "com.readontv.vega.amazon-device-messaging-receiver"
+runtime-module = "/com.amazon.kepler.runtime.react_native_kepler_4@IReactNativeKepler_0"
+
+[processes]
+[[processes.group]]
+component-ids = ["com.readontv.vega.main"]
+
+[[processes.group]]
+component-ids = ["com.readontv.vega.amazon-device-messaging-receiver"]
 
 # Sons próprios (foco-nativo/): o stream PCM. Sem com.amazon.audio.system de propósito: com ele o
 # Vega tocaria os sons nativos por cima.
@@ -39,3 +66,5 @@ id = "com.amazon.inputd.service"
 # Teste de voz (src/app/voz.ts): grava o microfone com a tecla de assistente.
 [[wants.privilege]]
 id = "com.amazon.audio.privilege.microphone.access"
+
+# A API key do ADM não fica aqui: vem do .env e entra só durante o build (scripts/compilar.js).
