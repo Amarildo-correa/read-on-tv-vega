@@ -22,6 +22,21 @@ id = "com.amazon.device-messaging.privilege.access"
 [[needs.privilege]]
 id = "com.amazon.notification.privilege.post"
 
+# Deep link da Matéria (readontv://materia?id=...), usado pelo botão do toast.
+[[message]]
+uri = "readontv://materia"
+sender-privileges = ["*"]
+receiver-privileges = ["self"]
+
+[offers]
+[[offers.message-target]]
+uses-component = "com.readontv.vega.main"
+uris = ["readontv://materia"]
+
+[[offers.module]]
+id = "/com.readontv.vega@IDeepLinks"
+includes-messages = ["readontv://materia"]
+
 [wants]
 [[wants.module]]
 id = "/com.amazon.kepler.net.net_manager@INetManager"

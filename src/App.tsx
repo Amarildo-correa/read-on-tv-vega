@@ -4,8 +4,12 @@ import {
   usePreventHideSplashScreen,
 } from '@amazon-devices/react-native-kepler';
 import {enableFreeze, enableScreens} from '@amazon-devices/react-native-screens';
-import {NavigationContainer} from '@amazon-devices/react-navigation__native';
+import {
+  createNavigationContainerRef,
+  NavigationContainer,
+} from '@amazon-devices/react-navigation__native';
 import {createStackNavigator} from '@amazon-devices/react-navigation__stack';
+import {useLinkDaMateria} from './app/link';
 import {useNotificacoes} from './app/notificacoes';
 import {useVoz} from './app/voz';
 import {Inicio} from './screens/Inicio';
@@ -21,6 +25,7 @@ export type PilhaRaiz = {
 };
 
 const Pilha = createStackNavigator<PilhaRaiz>();
+const navegacao = createNavigationContainerRef<PilhaRaiz>();
 
 /**
  * Navegação entre telas: pilha do Vega (`@amazon-devices/react-navigation__stack`). O Início
@@ -30,6 +35,7 @@ const Pilha = createStackNavigator<PilhaRaiz>();
 export const App = () => {
   useVoz();
   useNotificacoes();
+  const aoNavegacaoPronta = useLinkDaMateria(navegacao);
   // Sem segurar a splash nativa, o Vega a esconde no 1º quadro do app, antes de a imagem
   // aparecer. O app carrega por baixo enquanto ela está na tela.
   usePreventHideSplashScreen();
@@ -42,7 +48,7 @@ export const App = () => {
   }, [esconderAbertura]);
 
   return (
-  <NavigationContainer>
+  <NavigationContainer ref={navegacao} onReady={aoNavegacaoPronta}>
     <Pilha.Navigator
       initialRouteName="Inicio"
       screenOptions={{

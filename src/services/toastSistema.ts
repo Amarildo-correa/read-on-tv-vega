@@ -24,6 +24,7 @@ export async function mostrarToast(
   corpo: string,
   segundos = DURACAO,
   imagem = ICONE,
+  link = 'pkg://com.readontv.vega.main',
 ): Promise<void> {
   const modulo = TurboModuleRegistry.get<NotificationManager>(
     'NotificationManager',
@@ -41,7 +42,7 @@ export async function mostrarToast(
     mTimeout: segundos,
     mLaunchTargets: [
       {
-        appUri: 'pkg://com.readontv.vega.main',
+        appUri: link,
         title: 'Abrir Read on TV',
         iconUri: ICONE,
         visit(visitante: {visitApp: (alvo: Object) => void}) {

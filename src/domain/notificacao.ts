@@ -37,6 +37,12 @@ export function imagemDaMensagem(mensagem: MensagemAdm): string | undefined {
   return url.startsWith('https://') ? url : undefined;
 }
 
+/** `id` da matéria a abrir, do campo `materia` de `data`. `undefined` se não veio ou não é número. */
+export function materiaDaMensagem(mensagem: MensagemAdm): string | undefined {
+  const id = (mensagem.data?.materia ?? '').trim();
+  return /^\d+$/.test(id) ? id : undefined;
+}
+
 /** Texto do recado na tela do app; vazio se a mensagem não traz nada para mostrar. */
 export function textoDaMensagem(mensagem: MensagemAdm): string {
   const {titulo, corpo} = partesDaMensagem(mensagem);

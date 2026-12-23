@@ -3,10 +3,12 @@ import {AmazonDeviceMessagingServer} from '@amazon-devices/kepler-amazon-device-
 import type {AmazonDeviceMessagingMessage} from '@amazon-devices/kepler-amazon-device-messaging';
 import {
   imagemDaMensagem,
+  materiaDaMensagem,
   partesDaMensagem,
   tempoDaMensagem,
   textoDaMensagem,
 } from '../domain/notificacao';
+import {linkDaMateria} from '../domain/link';
 import {guardarRecado, retirarRecado} from '../services/caixaAdm';
 import {tocarAviso} from '../services/somAviso';
 import {mostrarToast} from '../services/toastSistema';
@@ -27,12 +29,14 @@ async function receber(mensagem: AmazonDeviceMessagingMessage): Promise<void> {
   if (titulo === '') {
     return;
   }
+  const materia = materiaDaMensagem(mensagem);
   try {
     await mostrarToast(
       titulo,
       corpo,
       tempoDaMensagem(mensagem),
       imagemDaMensagem(mensagem),
+      materia === undefined ? undefined : linkDaMateria(materia),
     );
   } catch (e) {
     console.error(

@@ -1,8 +1,10 @@
 import {
   imagemDaMensagem,
+  materiaDaMensagem,
   tempoDaMensagem,
   textoDaMensagem,
 } from '../src/domain/notificacao';
+import {idDoLink, linkDaMateria} from '../src/domain/link';
 
 describe('textoDaMensagem', () => {
   it('junta título e corpo da notificação', () => {
@@ -36,5 +38,19 @@ describe('imagemDaMensagem', () => {
   it('ignora o que não é HTTPS', () => {
     expect(imagemDaMensagem({})).toBeUndefined();
     expect(imagemDaMensagem({data: {image: 'foto.jpg'}})).toBeUndefined();
+  });
+});
+
+describe('link da matéria', () => {
+  it('lê o `id` de `data.materia` e ignora o que não é número', () => {
+    expect(materiaDaMensagem({data: {materia: '123'}})).toBe('123');
+    expect(materiaDaMensagem({data: {materia: 'abc'}})).toBeUndefined();
+    expect(materiaDaMensagem({})).toBeUndefined();
+  });
+  it('monta e lê o link', () => {
+    expect(idDoLink(linkDaMateria('123'))).toBe('123');
+    for (const url of [null, '', 'pkg://com.readontv.vega.main', 'readontv://materia?id=a']) {
+      expect(idDoLink(url)).toBeUndefined();
+    }
   });
 });

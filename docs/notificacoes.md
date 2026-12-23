@@ -47,7 +47,7 @@ Conteúdo de `mostrarToast`, no formato do `useToastKepler`:
 | `mIconUri` | `assets/image/icon.png` da `main`, por HTTPS (mover o arquivo quebra o ícone dos apps instalados) |
 | `mLargeIconUri` | a URL HTTPS do campo `image` da mensagem; sem ele, o mesmo ícone |
 | `mTimeout` | o par `time` de `data`, em segundos; sem ele, 20 s |
-| `mLaunchTargets` | botão "Abrir Read on TV", para `pkg://com.readontv.vega.main` |
+| `mLaunchTargets` | botão "Abrir Read on TV", para `pkg://com.readontv.vega.main`; com o par `materia` (o `id` da notícia) em `data`, para `readontv://materia?id=...`, que abre a Matéria (`src/app/link.ts`) |
 | `mChannel.name` | o desenho: `MenuToastRenderTemplate` (com botão) ou `SimpleToastRenderTemplate` |
 | `mChannel.kind` | `kindDescriptor: 5`, o tipo toast |
 
