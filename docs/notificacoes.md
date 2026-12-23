@@ -56,8 +56,8 @@ pedido, mas a tarefa não tem tela e não pode usar hooks. Por isso o app chama 
 ## Som
 
 O toast do Vega não tem campo de som, e o `sound` e o **Use default notification settings** do console não mudam isso.
-O app toca o seu (`aviso`: duas notas de sino subindo, 0,6 s, gerado em `Timbres.h`) ao receber a mensagem
-(`src/services/somAviso.ts`) e segura a tarefa por 1 s para o toque terminar. Validado no Stick em 2026-12-23, com o
+O app toca o seu (`aviso`: campainha de bicicleta "trim-trim", 1,15 s, gerada em `Timbres.h`) ao receber a mensagem
+(`src/services/somAviso.ts`) e segura a tarefa por 1,5 s para o toque terminar. Validado no Stick em 2026-12-23, com o
 app aberto e fechado. Mudou o `foco-nativo`: rode `npm run build:nativo` antes do build do app.
 
 ## Armadilhas
