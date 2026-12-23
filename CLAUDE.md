@@ -19,6 +19,7 @@ npm run build:debug                               # com Fast Refresh, via `npm s
 npm run build:release                             # pacotes em build/<arquitetura>-release/
 ```
 
+- **API key do ADM (notificações):** fica no `.env` (fora do Git; modelo em `.env.example`). Compile sempre por `npm run build:*`: o `scripts/compilar.js` a põe no `manifest.toml` durante o build e a tira no fim. Sem ela, o app compila, mas não recebe notificações. Nunca a escreva em arquivo versionado. Detalhes em `docs/adm-api-key.md`.
 - Mudou só o C++ ou a interface do módulo: `npm run build:js && vega build -b Release` em `foco-nativo/` e depois o build do app. Fast Refresh não troca código nativo.
 - Compilar o módulo (3 arquiteturas) com o VVD aberto já travou o PC (suspeita: memória do WSL). Nesse caso, limite com `nice taskset -c 0,1` ou feche o VVD.
 - O lint passa com avisos conhecidos (`sdl-package-version-check-imports`, `missing-accessibility-hint`, `no-inline-styles`); o que não pode é erro.
@@ -55,6 +56,11 @@ npm run build:release                             # pacotes em build/<arquitetur
   - **A soltura também não chega:** o fim é o microfone entregar zero absoluto (o ambiente nunca é zero), 3 blocos de 0,1 s seguidos; sem nenhum som em 2 s, descarta; teto de 30 s.
   - **Permissão** (`com.amazon.audio.privilege.microphone.access`, `[[wants.privilege]]` no manifest): pedida 6 s depois de abrir, por `SecurityManager.requestPrivilege`. Pedida na abertura, o app passa à frente, fecha a janela do sistema e a resposta é `DENY`. Cada instalação a apaga; aceite de novo na TV. Sem ela, o app não grava.
   - O áudio não é guardado no aparelho. A Alexa+ continua ouvindo e respondendo; se ela abrir outro app, o texto pode não chegar. Não está pronto para publicar: o destino é o PC de desenvolvimento e o pedido do microfone, na abertura. O console do JS no Release só aparece pelo `loggingctl log -f -v com.readontv.vega` (linhas `[voz]`).
+- **Notificações** (`app/notificacoes.ts`; guia, envio de teste e armadilhas em `docs/notificacoes.md`): a mensagem do ADM abre a tarefa sem tela de `task.js`, num processo à parte, com o app aberto ou fechado, e ela mostra o toast do Fire TV (`services/toastSistema.ts`, módulo `NotificationManager`). Se o sistema recusar, o recado vai ao AsyncStorage (`services/caixaAdm.ts`), que o app aberto confere a cada 2 s e mostra por `avisarDeFora`.
+  - O Vega só aceita de nós o tipo **toast** (`kindDescriptor: 5`); notificação comum volta com `No Permission Error`.
+  - A tarefa não tem tela: nada de hooks nem de componentes nela, e a memória não é a do app (use o AsyncStorage).
+  - **Não remova `NotificationManagerLib` de `foco-nativo/react-native.config.js`:** é o que liga a biblioteca do sistema ao app. Sem ela não há toast, e importar `useToastKepler` fecha o app ao abrir.
+  - Envie sempre Data message (`title`, `body`).
 - **Site** (`web/`, GitHub Pages): `ajuda/`, `relatar/` e `sobre/` são as páginas dos QR. O código de diagnóstico (`domain/diagnostico.ts`: versão + feeds que falharam) vai no QR de Relatar ou é digitado no site, que o decifra em `web/relatar/script.js` e abre um issue preenchido no GitHub. Mudou `FEEDS` ou o formato: mude os dois (há teste). O Início continua montado quando a Matéria abre, e é isso que preserva as listas e a posição; o foco, quem devolve é o Início. A pilha não tem transição: a troca de rota (Início ↔ Matéria) é a cortina de `components/TrocaDeView`, e a troca de item da coluna (destino), de aba e de ajuste é a piscada `components/Pisca` (`duracao.pisca`): um retângulo na cor do fundo, por último no pai, que cobre e some quando a `chave` muda (só a opacidade dele anima, sem camada para o conteúdo todo; `usePisca`, em `app/pisca.ts`, espera 2 quadros para a view pesada ser desenhada). No Início cobre o palco inteiro (por `destino.id`) e, na troca de aba, só as linhas; na `TelaAjustes`, a página ou as opções. View nova precisa de uma das duas, e a troca de conteúdo nunca tem outra animação.
 
 **Divisão entre nativo e JS:** o foco direcional é do Vega; o que acontece a cada mudança de foco (som e visual) é do Turbo Module em `foco-nativo/`, sem o React redesenhar nada; o JS fica com a lógica de tela.
@@ -75,7 +81,7 @@ npm run build:release                             # pacotes em build/<arquitetur
 - **Montagem:** o Vega não avisa quando a view existe, e o pedido do JS pode chegar antes. `montar` tenta a cada 16 ms (até 120 vezes) as três views; `desligar` cancela o pendente.
 - **Foco para o JS:** `addFocusChangeListener` toma o lugar do `onFocus`/`onBlur` do React, então o módulo emite o evento `FocoNativo` no `DeviceEventEmitter`: o tag, positivo ao ganhar e negativo ao perder.
 - **Constantes IDL** (`AudioUsage::MEDIA` etc.) viram símbolo indefinido: o build passa e o app aborta ao abrir. Construa pela string e confira com `llvm-nm -DC --undefined-only` (nenhum `apmf::iface`).
-- **Manifest:** `com.amazon.audio.stream` e `.control` (os sons) e, para a gravação de voz, o privilégio de microfone (ver Busca). **Não adicione `com.amazon.audio.system`** (decisão do usuário): com ele voltam os sons nativos por cima dos do app.
+- **Manifest:** `com.amazon.audio.stream` e `.control` (os sons), o privilégio de microfone da gravação de voz (ver Busca) e os do ADM e do toast (ver Notificações). **Não adicione `com.amazon.audio.system`** (decisão do usuário): com ele voltam os sons nativos por cima dos do app.
 - O `TMERROR`/`TMWARN` do módulo não apareceu no `loggingctl`: diagnostique pela tela ou por som.
 
 **Focável novo:** use `useBotao` (botões e abas) ou `useFocavel` (cartão), que registram no controle da tela e no nativo. São duas aparências sobrepostas:
