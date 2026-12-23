@@ -14,14 +14,15 @@ interface NotificationManager extends KeplerTurboModule {
 
 const ICONE =
   'https://raw.githubusercontent.com/Amarildo-correa/read-on-tv-vega/main/assets/image/icon.png';
-/** Segundos na tela: o `ToastKeplerDuration.LONG`. */
-const DURACAO = 8;
+/** Segundos na tela quando a mensagem não pede outro (o `ToastKeplerDuration.LONG` tem 8). */
+const DURACAO = 20;
 const TIPO_TOAST = 5;
 
 /** Mostra o toast com o botão de abrir o app; falha com erro se o sistema recusar. */
 export async function mostrarToast(
   titulo: string,
   corpo: string,
+  segundos = DURACAO,
 ): Promise<void> {
   const modulo = TurboModuleRegistry.get<NotificationManager>(
     'NotificationManager',
@@ -36,7 +37,7 @@ export async function mostrarToast(
     mDescription: corpo === '' ? titulo : corpo,
     mIconUri: ICONE,
     mLargeIconUri: ICONE,
-    mTimeout: DURACAO,
+    mTimeout: segundos,
     mLaunchTargets: [
       {
         appUri: 'pkg://com.readontv.vega.main',

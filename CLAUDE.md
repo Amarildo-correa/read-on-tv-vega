@@ -60,7 +60,7 @@ npm run build:release                             # pacotes em build/<arquitetur
   - O Vega só aceita de nós o tipo **toast** (`kindDescriptor: 5`); notificação comum volta com `No Permission Error`.
   - A tarefa não tem tela: nada de hooks nem de componentes nela, e a memória não é a do app (use o AsyncStorage).
   - **Não remova `NotificationManagerLib` de `foco-nativo/react-native.config.js`:** é o que liga a biblioteca do sistema ao app. Sem ela não há toast, e importar `useToastKepler` fecha o app ao abrir.
-  - Envie sempre Notification message (`title`, `body`): aparece com o app aberto ou fechado.
+  - Envie sempre Notification message (`title`, `body`): aparece com o app aberto ou fechado. O par opcional `time` em `data` é o tempo na tela, em segundos (sem ele, 20). Todo aviso toca o som `aviso` do `foco-nativo` (`services/somAviso.ts`): o toast do Vega não tem som próprio.
 - **Site** (`web/`, GitHub Pages): `ajuda/`, `relatar/` e `sobre/` são as páginas dos QR. O código de diagnóstico (`domain/diagnostico.ts`: versão + feeds que falharam) vai no QR de Relatar ou é digitado no site, que o decifra em `web/relatar/script.js` e abre um issue preenchido no GitHub. Mudou `FEEDS` ou o formato: mude os dois (há teste). O Início continua montado quando a Matéria abre, e é isso que preserva as listas e a posição; o foco, quem devolve é o Início. A pilha não tem transição: a troca de rota (Início ↔ Matéria) é a cortina de `components/TrocaDeView`, e a troca de item da coluna (destino), de aba e de ajuste é a piscada `components/Pisca` (`duracao.pisca`): um retângulo na cor do fundo, por último no pai, que cobre e some quando a `chave` muda (só a opacidade dele anima, sem camada para o conteúdo todo; `usePisca`, em `app/pisca.ts`, espera 2 quadros para a view pesada ser desenhada). No Início cobre o palco inteiro (por `destino.id`) e, na troca de aba, só as linhas; na `TelaAjustes`, a página ou as opções. View nova precisa de uma das duas, e a troca de conteúdo nunca tem outra animação.
 
 **Divisão entre nativo e JS:** o foco direcional é do Vega; o que acontece a cada mudança de foco (som e visual) é do Turbo Module em `foco-nativo/`, sem o React redesenhar nada; o JS fica com a lógica de tela.
@@ -74,7 +74,7 @@ npm run build:release                             # pacotes em build/<arquitetur
 
 **Módulo nativo** (`foco-nativo/`, pacote `file:./foco-nativo`, na arquitetura do `~/apps/idl-turbo-module`; o app importa o `dist/`):
 - Interface (`src/FocoNativo.ts`): `ligar(tag, focoTag, repousoTag)` e `desligar` por focável; `forcar(tag, modo)` prende o desenho; `tocar(som)` e `silenciar(ms)`.
-- `FocoNativo.cpp` expõe os métodos, `Focaveis.cpp` escuta foco, teclas e Voltar, `Timbres.h` sintetiza os sons (tema "mecânico": estalos de teclado mecânico, e no OK o clique do botão esquerdo do mouse, apertando e soltando; C++ puro, dá para gerar os WAV no PC), e `Sons.cpp` os gera em memória (PCM 48 kHz), grava cada um como WAV em `/tmp` na abertura e os toca com `ISoundPlayer`.
+- `FocoNativo.cpp` expõe os métodos, `Focaveis.cpp` escuta foco, teclas e Voltar, `Timbres.h` sintetiza os sons (tema "mecânico": estalos de teclado mecânico, e no OK o clique do botão esquerdo do mouse, apertando e soltando; o `aviso` das notificações são duas notas de sino; C++ puro, dá para gerar os WAV no PC), e `Sons.cpp` os gera em memória (PCM 48 kHz), grava cada um como WAV em `/tmp` na abertura e os toca com `ISoundPlayer`.
 - **Áudio no Fire Stick:** use `ISoundPlayer`, não stream PCM. O Stick recusa stream com fila curta (`shared memory allocation failed`) e só aceita 16 × 2400 quadros (0,8 s), em que um som curto espera a fila encher e sai atrasado e embolado com os seguintes. O `ISoundPlayer` toca na hora (validado no Stick e no VVD em 2026-12-14).
 - **Threads:** os métodos voltam na hora; `IView` só na thread de UI (`postToUi`); o áudio tem thread própria.
 - **Nunca `stop()` + `play()` seguidos num `ISoundPlayer`:** o app cai com SIGSEGV dentro da biblioteca do sistema (visto no VVD segurando o direcional). `Sons.cpp` mantém 4 tocadores por som, em rodízio, e não para nenhum; um tocador só é reusado 300 ms depois.
@@ -111,7 +111,7 @@ const botao = useBotao(id, escala.pressBotao, {onFocus, onBlur});
 - O encolher do OK é `useEscalaPress`, não o do `Carousel`, que não se desfaz com o OK apertado.
 - O Vega pode entregar o mesmo evento de tecla duas vezes; `teclas.ts` e `Sons.cpp` tratam isso. Teste ☰ no build Release: no Debug ela abre o menu de desenvolvimento.
 
-**Sons:** todos são próprios. O do direcional toca na chegada do foco; OK e ☰, na soltura. Não há som de borda (removido a pedido do usuário).
+**Sons:** todos são próprios. O do direcional toca na chegada do foco; OK e ☰, na soltura. Não há som de borda (removido a pedido do usuário). O `aviso` toca na chegada de uma notificação (ver Notificações).
 - Eles **não** seguem o ajuste "sons do sistema": sem `com.amazon.audio.system`, `areSystemSoundsEnabledAsync` responde sempre `false` (medido no VVD), e obedecê-lo deixaria o app mudo.
 
 **Listas:** tudo é `Carousel` (`@amazon-devices/vega-carousel`): as linhas são um vertical de `Trilho`s, cada um com o seu horizontal, e as abas são outro horizontal (`components/Abas.tsx`).

@@ -16,6 +16,17 @@ export function partesDaMensagem(mensagem: MensagemAdm): {
   return titulo === '' ? {titulo: corpo, corpo: ''} : {titulo, corpo};
 }
 
+/**
+ * Segundos do aviso na tela, pedidos no campo `time` da mensagem. `undefined` se não veio ou não é
+ * um número positivo.
+ */
+export function tempoDaMensagem(mensagem: MensagemAdm): number | undefined {
+  const segundos = Number(
+    mensagem.data?.time ?? mensagem.notification?.time ?? '',
+  );
+  return Number.isFinite(segundos) && segundos > 0 ? segundos : undefined;
+}
+
 /** Texto do recado na tela do app; vazio se a mensagem não traz nada para mostrar. */
 export function textoDaMensagem(mensagem: MensagemAdm): string {
   const {titulo, corpo} = partesDaMensagem(mensagem);

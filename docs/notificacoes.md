@@ -8,7 +8,7 @@ aviso é o toast do próprio Fire TV. Validado num Fire TV Stick com Vega OS 2.1
 1. O app, ao abrir, registra o aparelho no ADM e recebe um **ID de registro** (log `[adm]`).
 2. Alguém envia uma mensagem para esse ID.
 3. O Vega abre a tarefa sem tela do app (`task.js`), num processo à parte, com o app aberto ou fechado.
-4. A tarefa pede o toast ao módulo nativo `NotificationManager`, e o Fire TV o desenha.
+4. A tarefa pede o toast ao módulo nativo `NotificationManager`, e o Fire TV o desenha. Depois, o app toca o som do aviso.
 5. Se o sistema recusar o toast, a tarefa guarda o recado no AsyncStorage por 60 s, e o app aberto o mostra no toast dele.
 
 | Arquivo | Papel |
@@ -16,7 +16,8 @@ aviso é o toast do próprio Fire TV. Validado num Fire TV Stick com Vega OS 2.1
 | `src/app/notificacoes.ts` | registro no ADM (`useNotificacoes`) e a tarefa (`receberSemTela`) |
 | `src/services/toastSistema.ts` | o toast do Fire TV |
 | `src/services/caixaAdm.ts` | a reserva, quando o toast é recusado |
-| `src/domain/notificacao.ts` | título e corpo da mensagem (função pura) |
+| `src/domain/notificacao.ts` | título, corpo e tempo na tela da mensagem (funções puras) |
+| `src/services/somAviso.ts` | o toque da notificação |
 | `task.js` | liga a tarefa ao `[[components.task]]` do `manifest.toml` |
 | `foco-nativo/react-native.config.js` | liga a biblioteca do `NotificationManager` ao app |
 | `scripts/compilar.js` | põe a API key no manifesto só durante o build |
@@ -28,6 +29,7 @@ aviso é o toast do próprio Fire TV. Validado num Fire TV Stick com Vega OS 2.1
 3. No [console do ADM](https://developer.amazon.com/adm/console), preencha o Client ID e o Client Secret (em Web Settings
    do perfil de segurança "Read on TV") e o ID de registro.
 4. Escolha **Notification message**, preencha `title` e `body`, e envie. O toast aparece em cerca de 5 s.
+   Para mudar o tempo na tela, escolha **Data & Notification message** e acrescente o par `time`, em segundos.
 
 O Client ID é o de Web Settings, não o que vem dentro da API key. O console apaga o formulário a cada envio. O ID de
 registro continuou o mesmo ao reinstalar por cima, mas pode mudar: use sempre o do log. Não o publique.
@@ -43,13 +45,20 @@ Conteúdo de `mostrarToast`, no formato do `useToastKepler`:
 |---|---|
 | `mTitle`, `mDescription` | `title` e `body`; sem `body`, a descrição repete o título, porque é obrigatória |
 | `mIconUri`, `mLargeIconUri` | `assets/image/icon.png` da `main`, por HTTPS (mover o arquivo quebra o ícone dos apps instalados) |
-| `mTimeout` | 8 s (`ToastKeplerDuration.LONG`; o `SHORT` tem 4 s) |
+| `mTimeout` | o par `time` de `data`, em segundos; sem ele, 20 s |
 | `mLaunchTargets` | botão "Abrir Read on TV", para `pkg://com.readontv.vega.main` |
 | `mChannel.name` | o desenho: `MenuToastRenderTemplate` (com botão) ou `SimpleToastRenderTemplate` |
 | `mChannel.kind` | `kindDescriptor: 5`, o tipo toast |
 
 O hook oficial [`useToastKepler`](https://developer.amazon.com/docs/react-native-vega/0.83/usetoastkepler) faz o mesmo
 pedido, mas a tarefa não tem tela e não pode usar hooks. Por isso o app chama o módulo direto.
+
+## Som
+
+O toast do Vega não tem campo de som, e o `sound` e o **Use default notification settings** do console não mudam isso.
+O app toca o seu (`aviso`: duas notas de sino subindo, 0,6 s, gerado em `Timbres.h`) ao receber a mensagem
+(`src/services/somAviso.ts`) e segura a tarefa por 1 s para o toque terminar. Validado no Stick em 2026-12-23, com o
+app aberto e fechado. Mudou o `foco-nativo`: rode `npm run build:nativo` antes do build do app.
 
 ## Armadilhas
 

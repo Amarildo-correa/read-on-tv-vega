@@ -1,7 +1,7 @@
 import type {KeplerTurboModule} from '@amazon-devices/keplerscript-turbomodule-api';
 import {TurboModuleRegistry} from '@amazon-devices/keplerscript-turbomodule-api';
 
-export type Som = 'direcional' | 'ok' | 'voltar' | 'menu' | 'borda';
+export type Som = 'direcional' | 'ok' | 'voltar' | 'menu' | 'borda' | 'aviso';
 
 export interface FocoNativo extends KeplerTurboModule {
   /**
@@ -14,7 +14,7 @@ export interface FocoNativo extends KeplerTurboModule {
   /** 0: o desenho segue o foco; 1: sempre repouso; 2: sempre foco. */
   forcar: (tag: number, modo: number) => void;
   desligar: (tag: number) => void;
-  /** Para os sons que só o JS sabe quando tocar (borda). */
+  /** Para os sons que só o JS sabe quando tocar (borda e aviso de notificação). */
   tocar: (som: Som) => void;
   /** Por `ms`, a chegada do foco não soa (o app é que o está levando). */
   silenciar: (ms: number) => void;

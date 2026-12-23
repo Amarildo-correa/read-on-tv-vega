@@ -27,6 +27,8 @@ namespace {
 constexpr int kTocadores = 4;
 // Um tocador só volta a tocar depois disto: o som (até 120 ms) e o desmonte do stream interno.
 constexpr int64_t kOcupadoMs = 300;
+// O toque de notificação é mais longo que os sons do controle.
+constexpr int64_t kOcupadoAvisoMs = 900;
 // O Vega entrega alguns eventos duas vezes.
 constexpr int64_t kRepetidoMs = 120;
 // O Voltar é consultado mais de uma vez por aperto.
@@ -91,7 +93,8 @@ private:
                     if (vezes[i] < vezes[livre]) livre = i;
                 }
                 auto const agora = agoraMs();
-                if (agora - vezes[livre] < kOcupadoMs) continue;
+                auto const ocupado = som == static_cast<int>(Som::Aviso) ? kOcupadoAvisoMs : kOcupadoMs;
+                if (agora - vezes[livre] < ocupado) continue;
                 vezes[livre] = agora;
                 tocadores[som][livre]->play();
             } catch (std::exception const& e) {
@@ -126,7 +129,8 @@ void tocar(Som som) {
 }
 
 void tocarPorNome(std::string_view nome) {
-    if (nome == "borda") tocar(Som::Borda);
+    if (nome == "aviso") tocar(Som::Aviso);
+    else if (nome == "borda") tocar(Som::Borda);
     else if (nome == "voltar") tocar(Som::Voltar);
     else if (nome == "menu") tocar(Som::Menu);
     else if (nome == "ok") tocar(Som::Ok);

@@ -1,8 +1,13 @@
 import {useEffect} from 'react';
 import {AmazonDeviceMessagingServer} from '@amazon-devices/kepler-amazon-device-messaging';
 import type {AmazonDeviceMessagingMessage} from '@amazon-devices/kepler-amazon-device-messaging';
-import {partesDaMensagem, textoDaMensagem} from '../domain/notificacao';
+import {
+  partesDaMensagem,
+  tempoDaMensagem,
+  textoDaMensagem,
+} from '../domain/notificacao';
 import {guardarRecado, retirarRecado} from '../services/caixaAdm';
+import {tocarAviso} from '../services/somAviso';
 import {mostrarToast} from '../services/toastSistema';
 import {avisarDeFora} from './avisos';
 
@@ -22,7 +27,7 @@ async function receber(mensagem: AmazonDeviceMessagingMessage): Promise<void> {
     return;
   }
   try {
-    await mostrarToast(titulo, corpo);
+    await mostrarToast(titulo, corpo, tempoDaMensagem(mensagem));
   } catch (e) {
     console.error(
       '[adm] toast recusado: ' +
@@ -30,6 +35,7 @@ async function receber(mensagem: AmazonDeviceMessagingMessage): Promise<void> {
     );
     await guardarRecado(textoDaMensagem(mensagem));
   }
+  await tocarAviso();
 }
 
 async function mostrarRecado(): Promise<void> {

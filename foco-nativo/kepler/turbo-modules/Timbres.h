@@ -17,7 +17,7 @@
 
 namespace myTM {
 constexpr int kRate = 48000;
-constexpr int kSons = 5;
+constexpr int kSons = 6;
 
 namespace timbres {
 constexpr double kDoisPi = 6.283185307179586;
@@ -102,7 +102,7 @@ inline std::vector<int16_t> pcm(Onda const& onda, double pico) {
 }
 }  // namespace timbres
 
-// Na ordem de `Som`. No máximo 120 ms cada.
+// Na ordem de `Som`. Os do controle têm no máximo 120 ms; o aviso, 600 ms.
 inline std::array<std::vector<int16_t>, kSons> gerarTodos() {
     using namespace timbres;
 
@@ -131,8 +131,15 @@ inline std::array<std::vector<int16_t>, kSons> gerarTodos() {
     Onda borda(amostras(80));
     tom(borda, 0, 80, 220, 170, 1.0, 4);
 
+    // Aviso (notificação): duas notas de sino subindo, com um harmônico em cada.
+    Onda aviso(amostras(600));
+    seno(aviso, 12, 300, 880, 880, 1.0, 4);
+    seno(aviso, 12, 200, 1760, 1760, 0.25, 4);
+    seno(aviso, 160, 430, 1318.5, 1318.5, 0.9, 4);
+    seno(aviso, 160, 250, 2637, 2637, 0.2, 4);
+
     // O volume é do comando, não do timbre: o direcional baixo e o OK alto.
-    return {pcm(direcional, 0.22), pcm(ok, 0.85), pcm(voltar, 0.51), pcm(menu, 0.41), pcm(borda, 0.25)};
+    return {pcm(direcional, 0.22), pcm(ok, 0.85), pcm(voltar, 0.51), pcm(menu, 0.41), pcm(borda, 0.25), pcm(aviso, 0.85)};
 }
 
 namespace timbres {
