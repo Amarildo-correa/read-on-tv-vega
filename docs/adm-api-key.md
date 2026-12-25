@@ -12,6 +12,9 @@ Vale só para o app assinado com o certificado de desenvolvimento abaixo; a vers
 `manifest.toml` só durante o build. Num clone novo, copie `.env.example` para `.env` e cole a chave, que está no console,
 em Android/Kindle Settings > Show.
 
+**Chave em uso desde 2026-12-25:** "Read on TV Sky dev", Package `br.com.skymais`, com as mesmas assinaturas. É temporária:
+ver [id-do-pacote.md](id-do-pacote.md).
+
 Como enviar um aviso e como o app o mostra: [notificacoes.md](notificacoes.md).
 
 O Client Secret não fica aqui nem no app: só no console, em Web Settings.

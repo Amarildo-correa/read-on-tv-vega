@@ -54,7 +54,7 @@ describe('link da matéria', () => {
   });
   it('monta e lê o link', () => {
     expect(idDoLink(linkDaMateria('123'))).toBe('123');
-    for (const url of [null, '', 'pkg://com.readontv.vega.main', 'readontv://materia?id=a']) {
+    for (const url of [null, '', 'pkg://br.com.skymais.main', 'readontv://materia?id=a']) {
       expect(idDoLink(url)).toBeUndefined();
     }
   });

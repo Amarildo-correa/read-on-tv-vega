@@ -82,18 +82,18 @@ O app tem de estar instalado pelo PC (sideload) e em execução, mesmo que em se
 
 ```bash
 source ~/vega/env
-D="<IP>:5555"; C=com.readontv.vega.main
+D="<IP>:5555"; C=br.com.skymais.main
 
 # Account Login
-vega exec vda -s $D shell -c $C kcp-cli-v2 account-login read-status --pkg-id com.readontv.vega
+vega exec vda -s $D shell -c $C kcp-cli-v2 account-login read-status --pkg-id br.com.skymais
 
 # Procurar. O comando vai pela entrada padrão, senão as aspas do JSON se perdem.
-printf '%s\nexit\n' "kcp-cli-v2 content-launcher launch --package-id com.readontv.vega --content-search \
+printf '%s\nexit\n' "kcp-cli-v2 content-launcher launch --package-id br.com.skymais --content-search \
 '{\"parameter_list\":[{\"param_type\":13,\"value\":\"economia\",\"external_id_list\":[]}]}'" \
   | vega exec vda -s $D shell -c $C
 
 # Abrir pelo id: troque o número pelo guid de uma notícia atual.
-printf '%s\nexit\n' "kcp-cli-v2 content-launcher launch --package-id com.readontv.vega --auto-play --content-search \
+printf '%s\nexit\n' "kcp-cli-v2 content-launcher launch --package-id br.com.skymais --auto-play --content-search \
 '{\"parameter_list\":[{\"param_type\":13,\"value\":\"\",\"external_id_list\":[{\"name\":\"amzn_id\",\"value\":\"1713200\"}]}]}'" \
   | vega exec vda -s $D shell -c $C
 ```

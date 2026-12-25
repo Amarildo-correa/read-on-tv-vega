@@ -5,7 +5,7 @@ title = "Read on TV"
 version = "0.1.0"
 # Floor so local builds pass vpt validate; pass an increasing --build-number for every Appstore upload.
 build-number = 1
-id = "com.readontv.vega"
+id = "br.com.skymais"
 icon = "@image/icon.png"
 
 [os.version]
@@ -43,29 +43,29 @@ receiver-privileges = ["self"]
 
 # Abertura pelo Content Launcher (Alexa e busca do Fire TV).
 [[message]]
-uri = "pkg://com.readontv.vega.main"
+uri = "pkg://br.com.skymais.main"
 sender-privileges = ["*"]
 receiver-privileges = ["self"]
 
 [offers]
 [[offers.interaction]]
-id = "com.readontv.vega.main"
+id = "br.com.skymais.main"
 
 # Quem lê o Account Login é o sistema.
 [[offers.service]]
-id = "com.readontv.vega.interface.provider"
+id = "br.com.skymais.interface.provider"
 required-privileges = ["com.amazon.multimedia.privilege.session.manage"]
 
 [[offers.module]]
-id = "/com.readontv.vega.module@IUris1"
-includes-messages = ["pkg://com.readontv.vega.main"]
+id = "/br.com.skymais.module@IUris1"
+includes-messages = ["pkg://br.com.skymais.main"]
 
 [[offers.message-target]]
-uses-component = "com.readontv.vega.main"
+uses-component = "br.com.skymais.main"
 uris = ["readontv://materia", "readontv://search"]
 
 [[offers.module]]
-id = "/com.readontv.vega@IDeepLinks"
+id = "/br.com.skymais@IDeepLinks"
 includes-messages = ["readontv://materia", "readontv://search"]
 
 [wants]
@@ -80,7 +80,7 @@ id = "com.amazon.ace.messaging.service"
 
 [components]
 [[components.interactive]]
-id = "com.readontv.vega.main"
+id = "br.com.skymais.main"
 runtime-module = "/com.amazon.kepler.runtime.react_native_kepler_4@IReactNativeKepler_0"
 launch-type = "singleton"
 # kepler.media: Content Launcher. kva: navegação por voz na tela ("Alexa, selecione ...").
@@ -88,24 +88,24 @@ categories = ["com.amazon.category.main", "com.amazon.category.kepler.media", "c
 
 # Responde ao sistema se há conta conectada (service.js), sem abrir a tela.
 [[components.service]]
-id = "com.readontv.vega.interface.provider"
+id = "br.com.skymais.interface.provider"
 runtime-module = "/com.amazon.kepler.runtime.react_native_kepler_headless_4@IReactNativeKeplerHeadless_0"
 launch-type = "singleton"
 
 # Recebe as mensagens do ADM (task.js), num processo à parte da tela.
 [[components.task]]
-id = "com.readontv.vega.amazon-device-messaging-receiver"
+id = "br.com.skymais.amazon-device-messaging-receiver"
 runtime-module = "/com.amazon.kepler.runtime.react_native_kepler_4@IReactNativeKepler_0"
 
 [processes]
 [[processes.group]]
-component-ids = ["com.readontv.vega.main"]
+component-ids = ["br.com.skymais.main"]
 
 [[processes.group]]
-component-ids = ["com.readontv.vega.interface.provider"]
+component-ids = ["br.com.skymais.interface.provider"]
 
 [[processes.group]]
-component-ids = ["com.readontv.vega.amazon-device-messaging-receiver"]
+component-ids = ["br.com.skymais.amazon-device-messaging-receiver"]
 
 # Sons próprios (foco-nativo/): o stream PCM. Sem com.amazon.audio.system de propósito: com ele o
 # Vega tocaria os sons nativos por cima.
@@ -127,7 +127,7 @@ id = "com.amazon.audio.privilege.microphone.access"
 # de catálogo; este é só um marcador de desenvolvimento, e a Alexa não o reconhece.
 [[extras]]
 key = "interface.provider"
-component-id = "com.readontv.vega.main"
+component-id = "br.com.skymais.main"
 
 [extras.value.application]
 [[extras.value.application.interface]]
@@ -138,6 +138,6 @@ static-values = { partner-id = "readontv_dev" }
 [[extras.value.application.interface]]
 interface_name = "com.amazon.kepler.media.IAccountLoginServer"
 attribute_options = ["Status"]
-override_attribute_component = { Status = "com.readontv.vega.interface.provider" }
+override_attribute_component = { Status = "br.com.skymais.interface.provider" }
 
 # A API key do ADM não fica aqui: vem do .env e entra só durante o build (scripts/compilar.js).
