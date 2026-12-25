@@ -1,11 +1,11 @@
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {Animated, BackHandler, StyleSheet, View} from 'react-native';
-import {irParaInicio} from '../app/sair';
 import type {CarouselRenderInfo} from '@amazon-devices/vega-carousel';
 import {
   TVFocusGuideView,
-  useKeplerAppStateManager,
+  useComponentInstance,
 } from '@amazon-devices/react-native-kepler';
+import {FocoNativo} from '@amazon-devices/foco-nativo';
 import {useFocusEffect} from '@amazon-devices/react-navigation__native';
 import type {StackScreenProps} from '@amazon-devices/react-navigation__stack';
 import {Abas, focoDaAba} from '../components/Abas';
@@ -458,8 +458,9 @@ export function Inicio({navigation}: Props) {
     }, [foco]),
   );
 
-  // Voltar: fecha o menu, depois a coluna. Com tudo fechado, vai para a tela inicial (app/sair.ts).
-  const estadoDoApp = useKeplerAppStateManager();
+  // Voltar: fecha o menu, depois a coluna. Com tudo fechado, o app vai para segundo plano; se
+  // não der para pedir, o sistema o encerra.
+  const componente = useComponentInstance();
   useFocusEffect(
     useCallback(() => {
       const sub = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -482,8 +483,7 @@ export function Inicio({navigation}: Props) {
           foco.pedir(alvoConteudo());
           return true;
         }
-        irParaInicio(estadoDoApp);
-        return true;
+        return FocoNativo.paraSegundoPlano(componente.id);
       });
       return () => sub.remove();
     }, [
@@ -495,7 +495,7 @@ export function Inicio({navigation}: Props) {
       foco,
       alvoConteudo,
       comResultados,
-      estadoDoApp,
+      componente,
     ]),
   );
 

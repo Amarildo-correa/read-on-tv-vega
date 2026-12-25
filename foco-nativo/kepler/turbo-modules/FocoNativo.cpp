@@ -7,16 +7,20 @@
 #include <apmf/iface/com/amazon/apmf/IDataObject.h>
 #include <apmf/iface/com/amazon/kepler/concurrency/ICallable.h>
 #include <apmf/iface/com/amazon/kepler/concurrency/IConcurrencyModule.h>
+#include <apmf/iface/com/amazon/kepler/runtime/IInteractiveComponentInstance.h>
 #include <apmf/iface/com/amazon/kepler/uitoolkit/react/IReactModule.h>
 #include <apmf/iface/com/amazon/kepler/uitoolkit/view/IView.h>
 
+#include <charconv>
 #include <chrono>
+#include <cstdint>
 #include <exception>
 #include <thread>
 #include <unordered_map>
 
 namespace conc = apmf::iface::com::amazon::kepler::concurrency;
 namespace react = apmf::iface::com::amazon::kepler::uitoolkit::react;
+namespace rt = apmf::iface::com::amazon::kepler::runtime;
 namespace view = apmf::iface::com::amazon::kepler::uitoolkit::view;
 namespace m = apmf::method;
 
@@ -35,6 +39,18 @@ struct Pendente {
 std::unordered_map<uint32_t, Pendente>& pendentes() {
     static auto* mapa = new std::unordered_map<uint32_t, Pendente>();
     return *mapa;
+}
+
+// O `id` de `useComponentInstance()` é o endereço da instância, em decimal. Não é documentado:
+// o que não parecer um endereço vira nullptr, e o JS usa outro caminho.
+rt::IComponentInstance* instanciaDoId(std::string const& id) {
+    constexpr uintptr_t kMenorEndereco = 0x10000;
+    uintptr_t endereco = 0;
+    auto const fim = id.data() + id.size();
+    auto const [ate, erro] = std::from_chars(id.data(), fim, endereco);
+    if (erro != std::errc() || ate != fim) return nullptr;
+    if (endereco < kMenorEndereco || endereco % alignof(void*) != 0) return nullptr;
+    return reinterpret_cast<rt::IComponentInstance*>(endereco);
 }
 }  // namespace
 
@@ -62,6 +78,7 @@ void FocoNativo::aggregateMethods(
     methodAggregator.addMethod("desligar", &FocoNativo::desligar);
     methodAggregator.addMethod("tocar", &FocoNativo::tocar);
     methodAggregator.addMethod("silenciar", &FocoNativo::silenciar);
+    methodAggregator.addMethod("paraSegundoPlano", &FocoNativo::paraSegundoPlano);
 }
 
 // Fire-and-forget na thread de UI: a thread JS não espera nada.
@@ -130,4 +147,20 @@ void FocoNativo::desligar(double tag) {
 // Os dois abaixo não tocam em view: valem na hora, sem passar pela UI.
 void FocoNativo::tocar(std::string som) { tocarPorNome(som); }
 void FocoNativo::silenciar(double ms) { silenciarDirecional(static_cast<int>(ms)); }
+
+// Também não toca em view. true: o pedido foi feito; quem confirma a saída é o estado do app.
+bool FocoNativo::paraSegundoPlano(std::string idInstancia) {
+    try {
+        auto* const endereco = instanciaDoId(idInstancia);
+        if (!endereco) return false;
+        auto const instancia = apmf::View<rt::IComponentInstance>::UnsafeSteal(endereco);  // só empresta
+        auto const interativa = instancia.TryQueryInterface<rt::IInteractiveComponentInstance>();
+        if (!interativa) return false;
+        interativa->requestBack();
+        return true;
+    } catch (std::exception const& e) {
+        TMERROR(std::string("[FocoNativo] paraSegundoPlano: ") + e.what());
+        return false;
+    }
+}
 }  // namespace myTM

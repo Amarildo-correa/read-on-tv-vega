@@ -18,6 +18,11 @@ export interface FocoNativo extends KeplerTurboModule {
   tocar: (som: Som) => void;
   /** Por `ms`, a chegada do foco não soa (o app é que o está levando). */
   silenciar: (ms: number) => void;
+  /**
+   * Pede ao sistema para mandar o app para segundo plano (`requestBack`), sem encerrá-lo.
+   * Recebe o `id` de `useComponentInstance()`. false: não deu para pedir.
+   */
+  paraSegundoPlano: (idInstancia: string) => boolean;
 }
 
 export default TurboModuleRegistry.getEnforcing<FocoNativo>('FocoNativo');

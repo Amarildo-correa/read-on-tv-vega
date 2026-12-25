@@ -40,6 +40,7 @@ kepler_add_idl_import_library(
   com.amazon.kepler.concurrency
   com.amazon.kepler.audio
   com.amazon.kepler.input.events
+  com.amazon.kepler.runtime
 )
 
 kepler_add_turbo_module_library(FocoNativo SHARED ${HEADERS} ${SOURCES})

@@ -31,6 +31,7 @@ public:
     void desligar(double tag);
     void tocar(std::string som);
     void silenciar(double ms);
+    bool paraSegundoPlano(std::string idInstancia);
 
 private:
     void postToUi(std::function<void()> task);

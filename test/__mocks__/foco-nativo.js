@@ -5,5 +5,6 @@ module.exports = {
     desligar: jest.fn(),
     tocar: jest.fn(),
     silenciar: jest.fn(),
+    paraSegundoPlano: jest.fn(() => false),
   },
 };
