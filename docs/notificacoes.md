@@ -73,6 +73,11 @@ app aberto e fechado. Mudou o `foco-nativo`: rode `npm run build:nativo` antes d
 - **O log da tarefa quase não aparece** no `loggingctl`. Para saber se ela rodou, procure
   `amazon-device-messaging-receiver` e, logo depois, `com.amazon.notification.renderer.ui`.
 
+## Envio do ID ao servidor
+
+A cada abertura, o app manda `{"id": "..."}` por POST ao `URL_REGISTRO` (`src/services/registroAdm.ts`). Vazio, como
+hoje, não envia nada. O servidor ainda não existe.
+
 ## O que falta
 
 - **Envio automático:** hoje é manual, pelo console, um aparelho por vez. Um servidor teria de guardar os IDs de registro

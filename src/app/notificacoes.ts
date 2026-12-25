@@ -10,6 +10,7 @@ import {
 } from '../domain/notificacao';
 import {linkDaMateria} from '../domain/link';
 import {guardarRecado, retirarRecado} from '../services/caixaAdm';
+import {enviarRegistro} from '../services/registroAdm';
 import {tocarAviso} from '../services/somAviso';
 import {mostrarToast} from '../services/toastSistema';
 import {avisarDeFora} from './avisos';
@@ -70,6 +71,7 @@ export function useNotificacoes(): void {
         AmazonDeviceMessagingServer.registerHandler({handleOnMessage: receber});
         const id = await AmazonDeviceMessagingServer.registerAsync();
         console.log('[adm] id de registro: ' + id);
+        await enviarRegistro(id);
       } catch (e) {
         console.error('[adm] registro falhou: ' + String(e));
       }
