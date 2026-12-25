@@ -139,7 +139,7 @@ const botao = useBotao(id, escala.pressBotao, {onFocus, onBlur});
 - Cores, fontes, medidas e tempos vêm de `theme/tokens.ts`, nunca soltos no componente. As medidas são px de uma tela 1920×1080, convertidas por `u()`.
 - `cor.foco` (amarelo) é exclusiva do foco do controle.
 - Em `duracao`, `passoCartao`, `passoLinha` e `passoAba` estão em segundos (unidade do `Carousel`); o resto, em ms.
-- As fontes não vão no pacote: `services/fontes.ts` baixa a Inter da CDN (jsDelivr, num commit fixo do repositório) na 1ª abertura, e o `foco-nativo` a guarda em `/data/fontes` e a registra (`registerTypeface`, o que o `loadAsync` do expo-font faz). O app só se desenha depois (no máximo 3 s); sem rede, usa a do sistema. O nome em `fonte` (tokens) é o do arquivo.
+- As fontes não vão no pacote: `services/fontes.ts` baixa a Inter da CDN (jsDelivr, num commit fixo do repositório) na 1ª abertura, e o `foco-nativo` a guarda em `/data/fontes` e a registra (`registerTypeface`, o que o `loadAsync` do expo-font faz). O app só se desenha depois (no máximo 3 s), e a splash fica até lá (no mínimo `duracao.abertura`); sem rede, usa a do sistema. O nome em `fonte` (tokens) é o do arquivo.
 - Os ícones são traçados SVG escritos em `components/Icone.tsx`. Ícone novo entra também em `NomeIcone` (`domain/tipos.ts`).
 - O alias `~/` só existe no Jest; use imports relativos.
 - Módulo nativo `@amazon-devices/*` (o `foco-nativo` inclusive) usado em teste precisa de mock em `test/__mocks__/` e de entrada em `moduleNameMapper` (`jest.config.json`).

@@ -1,4 +1,4 @@
-import React, {useEffect, useRef} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import {
   useHideSplashScreenCallback,
   usePreventHideSplashScreen,
@@ -54,10 +54,19 @@ export const App = () => {
   // Guardado na ref para o efeito rodar só na montagem: esconder duas vezes gera erro no log.
   const esconderAbertura = useRef(useHideSplashScreenCallback()).current;
 
+  const [tempoMinimo, setTempoMinimo] = useState(false);
+
   useEffect(() => {
-    const espera = setTimeout(esconderAbertura, duracao.abertura);
+    const espera = setTimeout(() => setTempoMinimo(true), duracao.abertura);
     return () => clearTimeout(espera);
-  }, [esconderAbertura]);
+  }, []);
+
+  // Sai depois do tempo mínimo e com o app já desenhado, o que espera as fontes.
+  useEffect(() => {
+    if (tempoMinimo && fontesProntas) {
+      esconderAbertura();
+    }
+  }, [tempoMinimo, fontesProntas, esconderAbertura]);
 
   if (!fontesProntas) {
     return null;
