@@ -21,7 +21,7 @@ npm run build:release                             # pacotes em build/<arquitetur
 
 - **API key do ADM (notificações):** fica no `.env` (fora do Git; modelo em `.env.example`). Compile sempre por `npm run build:*`: o `scripts/compilar.js` a põe no `manifest.toml` durante o build e a tira no fim. Sem ela, o app compila, mas não recebe notificações. Nunca a escreva em arquivo versionado. Detalhes em `docs/adm-api-key.md`.
 - Mudou só o C++ ou a interface do módulo: `npm run build:js && vega build -b Release` em `foco-nativo/` e depois o build do app. Fast Refresh não troca código nativo.
-- Compilar o módulo (3 arquiteturas) com o VVD aberto já travou o PC (suspeita: memória do WSL). Nesse caso, limite com `nice taskset -c 0,1` ou feche o VVD.
+- Compilar o módulo (3 arquiteturas) com o VVD aberto já travou o PC (suspeita: memória do WSL). Compile uma por vez, com menos núcleos: `nice taskset -c 0-3 vega build -b Release -t x86_64` (VVD), depois `armv7` (Stick) e `aarch64`; assim funcionou com o VVD aberto, em cerca de 30 s cada. O pacote do app leva as três: se compilar só uma, as outras ficam com o módulo antigo.
 - O lint passa com avisos conhecidos (`sdl-package-version-check-imports`, `missing-accessibility-hint`, `no-inline-styles`); o que não pode é erro.
 - Pacote `com.readontv.vega`; o componente, `com.readontv.vega.main`, tem de ser igual em `app.json` e `manifest.toml`.
 - `index.js` chama `LogBox.ignoreAllLogs()`: erros e avisos não aparecem na tela, só no log.
@@ -84,8 +84,11 @@ npm run build:release                             # pacotes em build/<arquitetur
 - **Threads:** os métodos voltam na hora; `IView` só na thread de UI (`postToUi`); o áudio tem thread própria.
 - **Nunca `stop()` + `play()` seguidos num `ISoundPlayer`:** o app cai com SIGSEGV dentro da biblioteca do sistema (visto no VVD segurando o direcional). `Sons.cpp` mantém 4 tocadores por som, em rodízio, e não para nenhum; um tocador só é reusado 300 ms depois.
 - **Montagem:** o Vega não avisa quando a view existe, e o pedido do JS pode chegar antes. `montar` tenta a cada 16 ms (até 120 vezes) as três views; `desligar` cancela o pendente.
-- **Voltar no Início:** com tudo fechado, o app vai para segundo plano, vivo, e aparece o app anterior ou a tela inicial. O `paraSegundoPlano` chama `IInteractiveComponentInstance::requestBack()`, que não existe em JS. Se devolver `false`, vale o Voltar padrão, que encerra o app (como o `exitApp()`).
+- **Voltar no Início:** fecha primeiro o que estiver aberto (menu, coluna, resultados da Busca, opções de um ajuste). Com tudo fechado, o app vai para segundo plano, vivo, e aparece o app anterior ou a tela inicial. Validado no VVD em 2026-12-24; falta testar no Stick.
+  - `paraSegundoPlano` chama `IInteractiveComponentInstance::requestBack()`; não foi encontrada uma função equivalente em JS. `false`: não deu para pedir, e vale o Voltar padrão, que encerra o app (como o `exitApp()`). `true`: o pedido foi feito, mas a Amazon avisa que o sistema pode deixar o app na tela.
   - O `id` de `useComponentInstance()` é lido como o endereço da instância. Não é documentado (visto no SDK 2.0.15159): ao atualizar o SDK, teste o Voltar.
+  - Em segundo plano, o sistema pode encerrar o app quando um terceiro app abre (visto no VVD, também com a Home).
+  - Para conferir: `vega exec vda shell vlcm list`. `NOT_VISIBLE` é segundo plano; `STOPPED` ou fora da lista, encerrado. `vega exec vda shell vmsgr send pkg://com.readontv.vega.main` traz o app de volta no mesmo processo.
 - **Foco para o JS:** `addFocusChangeListener` toma o lugar do `onFocus`/`onBlur` do React, então o módulo emite o evento `FocoNativo` no `DeviceEventEmitter`: o tag, positivo ao ganhar e negativo ao perder.
 - **Constantes IDL** (`AudioUsage::MEDIA` etc.) viram símbolo indefinido: o build passa e o app aborta ao abrir. Construa pela string e confira com `llvm-nm -DC --undefined-only` (nenhum `apmf::iface`).
 - **Manifest:** `com.amazon.audio.stream` e `.control` (os sons), o privilégio de microfone da gravação de voz (ver Busca) e os do ADM e do toast (ver Notificações). **Não adicione `com.amazon.audio.system`** (decisão do usuário): com ele voltam os sons nativos por cima dos do app.
