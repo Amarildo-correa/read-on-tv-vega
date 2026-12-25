@@ -229,7 +229,7 @@ export const AJUSTES: Ajuste[] = [
       {
         rotulo: 'Privacidade',
         texto:
-          'Sem cadastro e sem coleta de dados pessoais. Suas preferências ficam só nesta TV.',
+          'Há coleta e escuta das gravações de voz feitas pelo botão da Alexa, e o aparelho é registrado para receber notificações. Suas preferências ficam só nesta TV.',
       },
       {
         rotulo: 'Desenvolvimento',

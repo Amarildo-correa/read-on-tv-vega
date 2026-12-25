@@ -79,5 +79,5 @@ app aberto e fechado. Mudou o `foco-nativo`: rode `npm run build:nativo` antes d
   e o Client Secret, que nunca vai para o app.
 - **Appstore:** a versão da loja tem outra assinatura e precisa de outra API key.
 - **Stick em repouso:** não testado.
-- **Privacidade:** antes de publicar, rever os textos do site (`web/sobre/`, `web/ajuda/`) e do app (`domain/catalogo.ts`):
-  eles dizem que não há coleta de dados, e o app agora registra o aparelho no ADM.
+- **Privacidade:** os textos do site (`web/sobre/`, `web/ajuda/`) e do app (`domain/catalogo.ts`) informam o registro no ADM
+  e a coleta das gravações de voz. Se um dos dois mudar, atualize os três.
