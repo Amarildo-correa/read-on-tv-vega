@@ -32,6 +32,7 @@ public:
     void tocar(std::string som);
     void silenciar(double ms);
     bool paraSegundoPlano(std::string idInstancia);
+    void limparCacheDeFotos();
 
 private:
     void postToUi(std::function<void()> task);

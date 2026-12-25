@@ -23,6 +23,8 @@ export interface FocoNativo extends KeplerTurboModule {
    * Recebe o `id` de `useComponentInstance()`. false: não deu para pedir.
    */
   paraSegundoPlano: (idInstancia: string) => boolean;
+  /** Apaga do armazenamento as fotos que o `Image` baixou. As que estão na memória ficam. */
+  limparCacheDeFotos: () => void;
 }
 
 export default TurboModuleRegistry.getEnforcing<FocoNativo>('FocoNativo');

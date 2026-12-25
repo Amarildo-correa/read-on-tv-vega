@@ -6,5 +6,6 @@ module.exports = {
     tocar: jest.fn(),
     silenciar: jest.fn(),
     paraSegundoPlano: jest.fn(() => false),
+    limparCacheDeFotos: jest.fn(),
   },
 };

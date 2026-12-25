@@ -1,5 +1,5 @@
 import {Image} from 'react-native';
-import {criarAntecipador} from '../src/app/antecipacao';
+import {criarAntecipador, esquecerAntecipadas} from '../src/app/antecipacao';
 import {fotosAdiante} from '../src/domain/antecipacao';
 
 const linhas = [0, 1, 2, 3].map((l) => ({
@@ -41,5 +41,8 @@ describe('antecipação das fotos', () => {
     antecipar(['a', 'b']);
     antecipar(['b']);
     expect(prefetch.mock.calls).toEqual([['a'], ['b']]);
+    esquecerAntecipadas();
+    antecipar(['a']);
+    expect(prefetch).toHaveBeenLastCalledWith('a');
   });
 });

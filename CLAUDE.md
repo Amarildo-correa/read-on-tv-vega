@@ -79,7 +79,7 @@ npm run build:release                             # pacotes em build/<arquitetur
 | Zonas, memória de posição, seleção de aba e destino, menu | JS, avisado do foco por evento |
 
 **Módulo nativo** (`foco-nativo/`, pacote `file:./foco-nativo`, na arquitetura do `~/apps/idl-turbo-module`; o app importa o `dist/`):
-- Interface (`src/FocoNativo.ts`): `ligar(tag, focoTag, repousoTag)` e `desligar` por focável; `forcar(tag, modo)` prende o desenho; `tocar(som)` e `silenciar(ms)`; `paraSegundoPlano(id)`, abaixo.
+- Interface (`src/FocoNativo.ts`): `ligar(tag, focoTag, repousoTag)` e `desligar` por focável; `forcar(tag, modo)` prende o desenho; `tocar(som)` e `silenciar(ms)`; `paraSegundoPlano(id)`, abaixo; `limparCacheDeFotos()` (ver Listas).
 - `FocoNativo.cpp` expõe os métodos, `Focaveis.cpp` escuta foco, teclas e Voltar, `Timbres.h` sintetiza os sons (tema "mecânico": estalos de teclado mecânico, e no OK o clique do botão esquerdo do mouse, apertando e soltando; o `aviso` das notificações é uma campainha de bicicleta, "trim-trim"; C++ puro, dá para gerar os WAV no PC), e `Sons.cpp` os gera em memória (PCM 48 kHz), grava cada um como WAV em `/tmp` na abertura e os toca com `ISoundPlayer`.
 - **Áudio no Fire Stick:** use `ISoundPlayer`, não stream PCM. O Stick recusa stream com fila curta (`shared memory allocation failed`) e só aceita 16 × 2400 quadros (0,8 s), em que um som curto espera a fila encher e sai atrasado e embolado com os seguintes. O `ISoundPlayer` toca na hora (validado no Stick e no VVD em 2026-12-14).
 - **Threads:** os métodos voltam na hora; `IView` só na thread de UI (`postToUi`); o áudio tem thread própria.
@@ -129,6 +129,7 @@ const botao = useBotao(id, escala.pressBotao, {onFocus, onBlur});
 - O `Carousel` só redesenha um item quando a chave dele muda. Estado que muda com o item montado vai por contexto (`ContextoAbas`), não pelo `renderItem`.
 - Quantos itens ficam montados está em `trilho`, `linhas` e `abas`, em `theme/tokens.ts`.
 - As fotos são `Image` do `react-native` (`resizeMode="cover"`, sem prioridade). Ao focar um cartão, `app/antecipacao.ts` faz `Image.prefetch` das que vêm logo depois do que está montado; a janela sai de `trilho`, `linhas` e `antecipacao`.
+- Em segundo plano, `app/cacheFotos.ts` apaga do armazenamento as fotos baixadas (`FocoNativo.limparCacheDeFotos`, que chama o `IImageCacheManager` do Vega, o mesmo do `clearDiskCache` do expo-image, sem os MB dele); as que estão na memória ficam. Para conferir, `getStatus(url)` do `IImageCacheManager` diz se uma foto está em disco ou na memória (validado no Stick em 2026-12-25).
 - Trocar de aba ou de destino desmonta as linhas. `domain/memoria.ts` guarda linha e cartão por aba, e a lista remonta na posição (`initialStartIndex`). Passe `initialStartIndex` só com valor fixo desde a montagem (`components/Linhas.tsx`): se mudar depois, os cartões se deslocam. O Topo não rola a lista: remonta na 1ª linha, com a mesma piscada da troca de aba (`pisca`).
 
 ## Convenções

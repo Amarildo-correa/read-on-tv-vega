@@ -7,4 +7,5 @@ module.exports = {
   ),
   FocusManager: {focus: jest.fn()},
   useTVEventHandler: jest.fn(),
+  useKeplerAppStateManager: jest.fn(),
 };

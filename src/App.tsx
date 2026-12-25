@@ -9,6 +9,7 @@ import {
   NavigationContainer,
 } from '@amazon-devices/react-navigation__native';
 import {createStackNavigator} from '@amazon-devices/react-navigation__stack';
+import {useLimparFotos} from './app/cacheFotos';
 import {useLancador} from './app/lancador';
 import {useDeepLinks} from './app/link';
 import {useNotificacoes} from './app/notificacoes';
@@ -36,6 +37,7 @@ const navegacao = createNavigationContainerRef<PilhaRaiz>();
  */
 export const App = () => {
   useVoz();
+  useLimparFotos();
   useNotificacoes();
   useLancador();
   const abrirLink = useDeepLinks(navegacao);

@@ -9,7 +9,10 @@
 #include <apmf/iface/com/amazon/kepler/concurrency/IConcurrencyModule.h>
 #include <apmf/iface/com/amazon/kepler/runtime/IInteractiveComponentInstance.h>
 #include <apmf/iface/com/amazon/kepler/uitoolkit/react/IReactModule.h>
+#include <apmf/iface/com/amazon/kepler/uitoolkit/view/CacheType.h>
+#include <apmf/iface/com/amazon/kepler/uitoolkit/view/IImageCacheManager.h>
 #include <apmf/iface/com/amazon/kepler/uitoolkit/view/IView.h>
+#include <apmf/iface/com/amazon/kepler/uitoolkit/view/IViewModule.h>
 
 #include <charconv>
 #include <chrono>
@@ -52,6 +55,13 @@ rt::IComponentInstance* instanciaDoId(std::string const& id) {
     if (endereco < kMenorEndereco || endereco % alignof(void*) != 0) return nullptr;
     return reinterpret_cast<rt::IComponentInstance*>(endereco);
 }
+
+// O cache do sistema, o mesmo que o `clearDiskCache` do expo-image limpa. nullptr se não há.
+apmf::Ptr<view::IImageCacheManager> cacheDeFotos() {
+    auto componente = apmf::GetProcessObject()->tryGetComponent("/com.amazon.kepler.uitoolkit.view");
+    auto modulo = componente ? componente.TryQueryInterface<view::IViewModule>() : nullptr;
+    return modulo ? modulo->getImageCacheManager() : nullptr;
+}
 }  // namespace
 
 FocoNativo::FocoNativo() : TM_API_NAMESPACE::KeplerTurboModule("FocoNativo") {
@@ -79,6 +89,7 @@ void FocoNativo::aggregateMethods(
     methodAggregator.addMethod("tocar", &FocoNativo::tocar);
     methodAggregator.addMethod("silenciar", &FocoNativo::silenciar);
     methodAggregator.addMethod("paraSegundoPlano", &FocoNativo::paraSegundoPlano);
+    methodAggregator.addMethod("limparCacheDeFotos", &FocoNativo::limparCacheDeFotos);
 }
 
 // Fire-and-forget na thread de UI: a thread JS não espera nada.
@@ -162,5 +173,12 @@ bool FocoNativo::paraSegundoPlano(std::string idInstancia) {
         TMERROR(std::string("[FocoNativo] paraSegundoPlano: ") + e.what());
         return false;
     }
+}
+
+void FocoNativo::limparCacheDeFotos() {
+    postToUi([]() {
+        if (auto const cache = cacheDeFotos()) cache->clear(view::CacheType::PERSISTENT);
+        else TMERROR("[FocoNativo] sem cache de fotos");
+    });
 }
 }  // namespace myTM
