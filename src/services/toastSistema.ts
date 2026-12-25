@@ -24,7 +24,7 @@ export async function mostrarToast(
   corpo: string,
   segundos = DURACAO,
   imagem = ICONE,
-  link = 'pkg://br.com.skymais.main',
+  link = 'pkg://com.readontv.vega.main',
 ): Promise<void> {
   const modulo = TurboModuleRegistry.get<NotificationManager>(
     'NotificationManager',

@@ -16,7 +16,7 @@ describe('toast do Fire TV', () => {
     expect(conteudo).toMatchObject({mTitle: 'Olá', mDescription: 'Mundo'});
     expect(conteudo.mChannel.kind.kindDescriptor).toBe(5);
     expect(conteudo.mLaunchTargets[0].appUri).toBe(
-      'pkg://br.com.skymais.main',
+      'pkg://com.readontv.vega.main',
     );
   });
   it('repete o título na descrição, que é obrigatória', async () => {

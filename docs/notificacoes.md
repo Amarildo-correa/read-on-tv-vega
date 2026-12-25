@@ -3,9 +3,6 @@
 O Read on TV mostra avisos por cima de qualquer app, mesmo fechado. A mensagem vem do Amazon Device Messaging (ADM), e o
 aviso é o toast do próprio Fire TV. Validado num Fire TV Stick com Vega OS 2.1, em modo desenvolvedor, em 2026-12-23.
 
-**Id temporário desde 2026-12-25:** o app está com o id `br.com.skymais`, que tem API key e ID de registro próprios. Ver
-[id-do-pacote.md](id-do-pacote.md).
-
 ## Caminho da mensagem
 
 1. O app, ao abrir, registra o aparelho no ADM e recebe um **ID de registro** (log `[adm]`).
@@ -28,7 +25,7 @@ aviso é o toast do próprio Fire TV. Validado num Fire TV Stick com Vega OS 2.1
 ## Enviar um aviso de teste
 
 1. Configure a API key ([adm-api-key.md](adm-api-key.md)), rode `npm run build:release`, instale e abra o app uma vez.
-2. Pegue o ID de registro no log do Stick: `loggingctl log -f -v br.com.skymais`, linha `[adm] id de registro`.
+2. Pegue o ID de registro no log do Stick: `loggingctl log -f -v com.readontv.vega`, linha `[adm] id de registro`.
 3. No [console do ADM](https://developer.amazon.com/adm/console), preencha o Client ID e o Client Secret (em Web Settings
    do perfil de segurança "Read on TV") e o ID de registro.
 4. Escolha **Notification message**, preencha `title` e `body`, e envie. O toast aparece em cerca de 5 s.
@@ -50,7 +47,7 @@ Conteúdo de `mostrarToast`, no formato do `useToastKepler`:
 | `mIconUri` | `assets/image/icon.png` da `main`, por HTTPS (mover o arquivo quebra o ícone dos apps instalados) |
 | `mLargeIconUri` | a URL HTTPS do campo `image` da mensagem; sem ele, o mesmo ícone |
 | `mTimeout` | o par `time` de `data`, em segundos; sem ele, 20 s |
-| `mLaunchTargets` | botão "Abrir Read on TV", para `pkg://br.com.skymais.main`; com o par `materia` (o `id` da notícia) em `data`, para `readontv://materia?id=...`, que abre a Matéria (`src/app/link.ts`) |
+| `mLaunchTargets` | botão "Abrir Read on TV", para `pkg://com.readontv.vega.main`; com o par `materia` (o `id` da notícia) em `data`, para `readontv://materia?id=...`, que abre a Matéria (`src/app/link.ts`) |
 | `mChannel.name` | o desenho: `MenuToastRenderTemplate` (com botão) ou `SimpleToastRenderTemplate` |
 | `mChannel.kind` | `kindDescriptor: 5`, o tipo toast |
 
