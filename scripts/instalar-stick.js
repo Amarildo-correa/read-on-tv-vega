@@ -68,7 +68,8 @@ vega(['exec', 'vda', '-s', alvo, 'push', vpkg, remoto], {stdio: ['ignore', 'igno
 console.log('instalando com o código da loja (' + STORE_ID + ')...');
 const saida = vega([
   'exec', 'vda', '-s', alvo, 'shell',
-  `vpm install-async ${remoto} --store-id=${STORE_ID} --force --timeout=120`,
+  // O rm apaga o pacote enviado, mesmo se a instalação falhar.
+  `vpm install-async ${remoto} --store-id=${STORE_ID} --force --timeout=15; rm -f ${remoto}`,
 ]);
 if (!/success|INSTALLATION_COMPLETED/.test(saida)) {
   erro('a instalação não confirmou:\n' + saida);
