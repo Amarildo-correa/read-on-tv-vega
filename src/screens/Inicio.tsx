@@ -1,7 +1,11 @@
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {Animated, BackHandler, StyleSheet, View} from 'react-native';
+import {irParaInicio} from '../app/sair';
 import type {CarouselRenderInfo} from '@amazon-devices/vega-carousel';
-import {TVFocusGuideView} from '@amazon-devices/react-native-kepler';
+import {
+  TVFocusGuideView,
+  useKeplerAppStateManager,
+} from '@amazon-devices/react-native-kepler';
 import {useFocusEffect} from '@amazon-devices/react-navigation__native';
 import type {StackScreenProps} from '@amazon-devices/react-navigation__stack';
 import {Abas, focoDaAba} from '../components/Abas';
@@ -238,7 +242,16 @@ export function Inicio({navigation}: Props) {
         foco.pedir(alvoConteudo());
       }
     }
-  }, [alvoConteudo, carga.fase, destino, foco, menuAberto, volta, busca, comResultados]);
+  }, [
+    alvoConteudo,
+    carga.fase,
+    destino,
+    foco,
+    menuAberto,
+    volta,
+    busca,
+    comResultados,
+  ]);
 
   /** → na coluna leva ao cartão lembrado; sem isto, o foco cartesiano cairia nas abas. */
   const apontarPalco = useCallback(() => {
@@ -445,7 +458,8 @@ export function Inicio({navigation}: Props) {
     }, [foco]),
   );
 
-  // Voltar: fecha o menu, depois a coluna. Com tudo fechado, deixa o sistema sair do app.
+  // Voltar: fecha o menu, depois a coluna. Com tudo fechado, vai para a tela inicial (app/sair.ts).
+  const estadoDoApp = useKeplerAppStateManager();
   useFocusEffect(
     useCallback(() => {
       const sub = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -468,7 +482,8 @@ export function Inicio({navigation}: Props) {
           foco.pedir(alvoConteudo());
           return true;
         }
-        return false;
+        irParaInicio(estadoDoApp);
+        return true;
       });
       return () => sub.remove();
     }, [
@@ -480,6 +495,7 @@ export function Inicio({navigation}: Props) {
       foco,
       alvoConteudo,
       comResultados,
+      estadoDoApp,
     ]),
   );
 
