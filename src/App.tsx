@@ -10,6 +10,7 @@ import {
 } from '@amazon-devices/react-navigation__native';
 import {createStackNavigator} from '@amazon-devices/react-navigation__stack';
 import {useLimparFotos} from './app/cacheFotos';
+import {useFontes} from './app/fontes';
 import {useLancador} from './app/lancador';
 import {useDeepLinks} from './app/link';
 import {useNotificacoes} from './app/notificacoes';
@@ -46,6 +47,7 @@ export const App = () => {
     abrirLink();
     atenderPedidos();
   };
+  const fontesProntas = useFontes();
   // Sem segurar a splash nativa, o Vega a esconde no 1º quadro do app, antes de a imagem
   // aparecer. O app carrega por baixo enquanto ela está na tela.
   usePreventHideSplashScreen();
@@ -56,6 +58,10 @@ export const App = () => {
     const espera = setTimeout(esconderAbertura, duracao.abertura);
     return () => clearTimeout(espera);
   }, [esconderAbertura]);
+
+  if (!fontesProntas) {
+    return null;
+  }
 
   return (
   <NavigationContainer ref={navegacao} onReady={aoNavegacaoPronta}>

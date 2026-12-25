@@ -32,7 +32,7 @@ export const cor = {
   qrTinta: '#121212',
 } as const;
 
-/** Famílias: o nome do arquivo em assets/fonts/ é o nome da família. */
+/** Famílias: o nome é o do arquivo na CDN e o do registro no sistema (services/fontes.ts). */
 export const fonte = {
   media: 'Inter-Medium',
   semi: 'Inter-SemiBold',

@@ -9,6 +9,8 @@
 #include <apmf/iface/com/amazon/kepler/concurrency/IConcurrencyModule.h>
 #include <apmf/iface/com/amazon/kepler/runtime/IInteractiveComponentInstance.h>
 #include <apmf/iface/com/amazon/kepler/uitoolkit/react/IReactModule.h>
+#include <apmf/iface/com/amazon/kepler/uitoolkit/react/IReactModule2.h>
+#include <apmf/iface/com/amazon/kepler/uitoolkit/react/ITypefaceRegistry.h>
 #include <apmf/iface/com/amazon/kepler/uitoolkit/view/CacheType.h>
 #include <apmf/iface/com/amazon/kepler/uitoolkit/view/IImageCacheManager.h>
 #include <apmf/iface/com/amazon/kepler/uitoolkit/view/IView.h>
@@ -17,9 +19,12 @@
 #include <charconv>
 #include <chrono>
 #include <cstdint>
+#include <cstdio>
 #include <exception>
 #include <thread>
 #include <unordered_map>
+
+#include <sys/stat.h>
 
 namespace conc = apmf::iface::com::amazon::kepler::concurrency;
 namespace react = apmf::iface::com::amazon::kepler::uitoolkit::react;
@@ -62,6 +67,46 @@ apmf::Ptr<view::IImageCacheManager> cacheDeFotos() {
     auto modulo = componente ? componente.TryQueryInterface<view::IViewModule>() : nullptr;
     return modulo ? modulo->getImageCacheManager() : nullptr;
 }
+
+// Os dados do app: persistem entre aberturas e saem na desinstalação.
+constexpr char const* kPastaFontes = "/data/fontes";
+
+std::string caminhoDaFonte(std::string const& nome) {
+    return std::string(kPastaFontes) + "/" + nome + ".ttf";
+}
+
+std::string deBase64(std::string const& texto) {
+    std::string bytes;
+    bytes.reserve(texto.size() / 4 * 3);
+    uint32_t acumulado = 0;
+    int bits = 0;
+    for (char const c : texto) {
+        int v;
+        if (c >= 'A' && c <= 'Z') v = c - 'A';
+        else if (c >= 'a' && c <= 'z') v = c - 'a' + 26;
+        else if (c >= '0' && c <= '9') v = c - '0' + 52;
+        else if (c == '+') v = 62;
+        else if (c == '/') v = 63;
+        else break;  // '=' encerra
+        acumulado = (acumulado << 6) | static_cast<uint32_t>(v);
+        bits += 6;
+        if (bits >= 8) {
+            bits -= 8;
+            bytes.push_back(static_cast<char>((acumulado >> bits) & 0xFF));
+        }
+    }
+    return bytes;
+}
+
+// Grava num temporário e renomeia: um arquivo pela metade nunca fica com o nome da fonte.
+bool gravar(std::string const& caminho, std::string const& bytes) {
+    auto const temporario = caminho + ".tmp";
+    std::FILE* const f = std::fopen(temporario.c_str(), "wb");
+    if (!f) return false;
+    bool const escrito = std::fwrite(bytes.data(), 1, bytes.size(), f) == bytes.size();
+    bool const fechado = std::fclose(f) == 0;
+    return escrito && fechado && std::rename(temporario.c_str(), caminho.c_str()) == 0;
+}
 }  // namespace
 
 FocoNativo::FocoNativo() : TM_API_NAMESPACE::KeplerTurboModule("FocoNativo") {
@@ -90,6 +135,8 @@ void FocoNativo::aggregateMethods(
     methodAggregator.addMethod("silenciar", &FocoNativo::silenciar);
     methodAggregator.addMethod("paraSegundoPlano", &FocoNativo::paraSegundoPlano);
     methodAggregator.addMethod("limparCacheDeFotos", &FocoNativo::limparCacheDeFotos);
+    methodAggregator.addMethod("registrarFonte", &FocoNativo::registrarFonte);
+    methodAggregator.addMethod("guardarFonte", &FocoNativo::guardarFonte);
 }
 
 // Fire-and-forget na thread de UI: a thread JS não espera nada.
@@ -180,5 +227,28 @@ void FocoNativo::limparCacheDeFotos() {
         if (auto const cache = cacheDeFotos()) cache->clear(view::CacheType::PERSISTENT);
         else TMERROR("[FocoNativo] sem cache de fotos");
     });
+}
+
+// Na thread JS, sem passar pela UI, como o expo-font: o registro não toca em view.
+bool FocoNativo::registrarFonte(std::string nome) {
+    try {
+        auto const caminho = caminhoDaFonte(nome);
+        struct stat info;
+        if (::stat(caminho.c_str(), &info) != 0 || info.st_size == 0) return false;
+        auto componente = apmf::GetProcessObject()->tryGetComponent("/com.amazon.kepler.uitoolkit.react");
+        auto modulo = componente ? componente.TryQueryInterface<react::IReactModule2>() : nullptr;
+        if (!modulo) return false;
+        modulo->getTypefaceRegistry()->registerTypeface(nome, "file://" + caminho);
+        return true;
+    } catch (std::exception const& e) {
+        TMERROR(std::string("[FocoNativo] registrarFonte: ") + e.what());
+        return false;
+    }
+}
+
+bool FocoNativo::guardarFonte(std::string nome, std::string base64) {
+    ::mkdir(kPastaFontes, 0700);  // já existir não é erro
+    auto const bytes = deBase64(base64);
+    return !bytes.empty() && gravar(caminhoDaFonte(nome), bytes) && registrarFonte(nome);
 }
 }  // namespace myTM

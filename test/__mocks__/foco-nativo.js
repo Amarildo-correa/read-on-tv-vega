@@ -7,5 +7,7 @@ module.exports = {
     silenciar: jest.fn(),
     paraSegundoPlano: jest.fn(() => false),
     limparCacheDeFotos: jest.fn(),
+    registrarFonte: jest.fn(() => true),
+    guardarFonte: jest.fn(() => true),
   },
 };

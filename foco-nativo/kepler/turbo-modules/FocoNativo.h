@@ -33,6 +33,8 @@ public:
     void silenciar(double ms);
     bool paraSegundoPlano(std::string idInstancia);
     void limparCacheDeFotos();
+    bool registrarFonte(std::string nome);
+    bool guardarFonte(std::string nome, std::string base64);
 
 private:
     void postToUi(std::function<void()> task);

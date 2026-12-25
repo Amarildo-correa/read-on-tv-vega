@@ -94,7 +94,7 @@ npm run build:release                             # pacotes em build/<arquitetur
 - **Foco para o JS:** `addFocusChangeListener` toma o lugar do `onFocus`/`onBlur` do React, então o módulo emite o evento `FocoNativo` no `DeviceEventEmitter`: o tag, positivo ao ganhar e negativo ao perder.
 - **Constantes IDL** (`AudioUsage::MEDIA` etc.) viram símbolo indefinido: o build passa e o app aborta ao abrir. Construa pela string e confira com `llvm-nm -DC --undefined-only` (nenhum `apmf::iface`).
 - **Manifest:** `com.amazon.audio.stream` e `.control` (os sons), o privilégio de microfone da gravação de voz (ver Busca) e os do ADM e do toast (ver Notificações). **Não adicione `com.amazon.audio.system`** (decisão do usuário): com ele voltam os sons nativos por cima dos do app.
-- O `TMERROR`/`TMWARN` do módulo não apareceu no `loggingctl`: diagnostique pela tela ou por som.
+- O `TMERROR` do módulo aparece no `loggingctl log -f` como `KeplerScript.TurboModule: [FocoNativo] …` (visto no Stick em 2026-12-25).
 
 **Focável novo:** use `useBotao` (botões e abas) ou `useFocavel` (cartão), que registram no controle da tela e no nativo. São duas aparências sobrepostas:
 
@@ -139,7 +139,7 @@ const botao = useBotao(id, escala.pressBotao, {onFocus, onBlur});
 - Cores, fontes, medidas e tempos vêm de `theme/tokens.ts`, nunca soltos no componente. As medidas são px de uma tela 1920×1080, convertidas por `u()`.
 - `cor.foco` (amarelo) é exclusiva do foco do controle.
 - Em `duracao`, `passoCartao`, `passoLinha` e `passoAba` estão em segundos (unidade do `Carousel`); o resto, em ms.
-- O nome do arquivo em `assets/fonts/` é o nome da família da fonte.
+- As fontes não vão no pacote: `services/fontes.ts` baixa a Inter da CDN (jsDelivr, num commit fixo do repositório) na 1ª abertura, e o `foco-nativo` a guarda em `/data/fontes` e a registra (`registerTypeface`, o que o `loadAsync` do expo-font faz). O app só se desenha depois (no máximo 3 s); sem rede, usa a do sistema. O nome em `fonte` (tokens) é o do arquivo.
 - Os ícones são traçados SVG escritos em `components/Icone.tsx`. Ícone novo entra também em `NomeIcone` (`domain/tipos.ts`).
 - O alias `~/` só existe no Jest; use imports relativos.
 - Módulo nativo `@amazon-devices/*` (o `foco-nativo` inclusive) usado em teste precisa de mock em `test/__mocks__/` e de entrada em `moduleNameMapper` (`jest.config.json`).

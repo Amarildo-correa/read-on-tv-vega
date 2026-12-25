@@ -25,6 +25,10 @@ export interface FocoNativo extends KeplerTurboModule {
   paraSegundoPlano: (idInstancia: string) => boolean;
   /** Apaga do armazenamento as fotos que o `Image` baixou. As que estão na memória ficam. */
   limparCacheDeFotos: () => void;
+  /** Registra a fonte já guardada nos dados do app. false: não há o arquivo, ou falhou. */
+  registrarFonte: (nome: string) => boolean;
+  /** Guarda o TTF (em base64) nos dados do app e o registra com o nome `nome`. */
+  guardarFonte: (nome: string, base64: string) => boolean;
 }
 
 export default TurboModuleRegistry.getEnforcing<FocoNativo>('FocoNativo');
