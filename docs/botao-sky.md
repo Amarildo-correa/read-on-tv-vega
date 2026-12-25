@@ -5,7 +5,15 @@ Só para uso próprio, no Stick em modo desenvolvedor e sem o app da Sky instala
 O botão não procura um app pelo nome: ele pede `amzns://apps?si=B0CLKWMBJ4`, o código do Sky+ na loja. O Vega entrega o
 pedido ao app instalado com esse código (`store id`); sem nenhum, abre a página do Sky+ na loja.
 
-O `vega device install-app` não grava o código. Instale assim, a cada versão:
+O `vega device install-app` não grava o código. A cada versão, compile e instale com o script, que grava o código e
+abre o app:
+
+```bash
+npm run build:release
+npm run instalar:stick -- <IP>
+```
+
+À mão, o mesmo que o script faz:
 
 ```bash
 D=<IP>:5555

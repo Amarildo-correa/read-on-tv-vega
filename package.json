@@ -14,6 +14,7 @@
     "lint:fix": "eslint src test package.json --ext .ts,.tsx --fix",
     "build:nativo": "cd foco-nativo && npm ci && npm run build",
     "build:release": "node scripts/compilar.js Release",
+    "instalar:stick": "node scripts/instalar-stick.js",
     "build:debug": "node scripts/compilar.js Debug",
     "build:app": "npm-run-all build:release",
     "build": "npm-run-all build:release",
