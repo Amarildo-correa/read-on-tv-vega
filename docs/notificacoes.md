@@ -14,6 +14,7 @@ aviso é o toast do próprio Fire TV. Validado num Fire TV Stick com Vega OS 2.1
 | Arquivo | Papel |
 |---|---|
 | `src/app/notificacoes.ts` | registro no ADM (`useNotificacoes`) e a tarefa (`receberSemTela`) |
+| `src/services/registroAdm.ts` | manda o ID de registro ao servidor (desligado: sem endereço) |
 | `src/services/toastSistema.ts` | o toast do Fire TV |
 | `src/services/caixaAdm.ts` | a reserva, quando o toast é recusado |
 | `src/domain/notificacao.ts` | título, corpo e tempo na tela da mensagem (funções puras) |
@@ -32,7 +33,10 @@ aviso é o toast do próprio Fire TV. Validado num Fire TV Stick com Vega OS 2.1
    Para mudar o tempo na tela, escolha **Data & Notification message** e acrescente o par `time`, em segundos.
 
 O Client ID é o de Web Settings, não o que vem dentro da API key. O console apaga o formulário a cada envio. O ID de
-registro continuou o mesmo ao reinstalar por cima, mas pode mudar: use sempre o do log. Não o publique.
+registro pode mudar (mudou em 2026-12-25, sem causa confirmada): use sempre o do log. Não o publique.
+
+**HTTP 200 não prova a entrega:** o ADM aceita o envio a um ID antigo, e nada chega. Se o aviso não aparecer, abra o app e
+compare o ID com o do log.
 
 **Use Notification message.** Ela aparece com o app aberto, fechado ou com a interrupção forçada
 (validado no Stick em 2026-12-23).
@@ -76,13 +80,16 @@ app aberto e fechado. Mudou o `foco-nativo`: rode `npm run build:nativo` antes d
 ## Envio do ID ao servidor
 
 A cada abertura, o app manda `{"id": "..."}` por POST ao `URL_REGISTRO` (`src/services/registroAdm.ts`). Vazio, como
-hoje, não envia nada. O servidor ainda não existe.
+hoje, não envia nada. O servidor ainda não existe. Como o ID muda, ele deve guardar sempre o mais recente e apagar os que o
+ADM recusar.
 
 ## O que falta
 
-- **Envio automático:** hoje é manual, pelo console, um aparelho por vez. Um servidor teria de guardar os IDs de registro
-  e o Client Secret, que nunca vai para o app.
-- **Appstore:** a versão da loja tem outra assinatura e precisa de outra API key.
+- **Servidor:** hoje o envio é manual, um aparelho por vez. O app já sabe mandar o ID (acima); falta o servidor, que guarda
+  os IDs e o Client Secret, que nunca vai para o app.
+- **Appstore:** a versão da loja tem outra assinatura e precisa de outra API key. As assinaturas ficam no Developer Console:
+  My Apps > o app > Release Tracks > View > Appstore Certificate Hashes. O toast nunca foi testado num app da loja: confira
+  com o Live App Testing.
 - **Stick em repouso:** não testado.
 - **Privacidade:** os textos do site (`web/sobre/`, `web/ajuda/`) e do app (`domain/catalogo.ts`) informam o registro no ADM
   e a coleta das gravações de voz. Se um dos dois mudar, atualize os três.

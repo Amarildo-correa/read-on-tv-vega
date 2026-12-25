@@ -41,6 +41,7 @@ O módulo nativo não age por conta própria: ele se inscreve nos avisos do Vega
 | Recados ("Ação em desenvolvimento") | estado React + `Animated` | `components/Recado.tsx` |
 | Cartões ainda não montados | o `Carousel` pede ao React para desenhar e reciclar itens; cada item novo só ganha visual e som de foco depois de `useFocavel` → `FocoNativo.ligar` | `components/Trilho.tsx`, `components/Linhas.tsx`, `app/foco.ts` |
 | Pré-carga de fotos ao focar | `antecipar(fotosAdiante(...))` no `onFocus` do cartão | `app/antecipacao.ts`, `Inicio.tsx` |
+| Apagar as fotos do armazenamento em segundo plano | o JS ouve o estado do app e chama `limparCacheDeFotos()`; quem apaga é o cache do Vega | `app/cacheFotos.ts`, `FocoNativo.cpp` |
 | Memória de posição por aba | `memoria.guardar` no `onFocus` do cartão | `domain/memoria.ts` |
 | Conferir se o foco se perdeu | `foco.conferir` a cada tecla, por `useTVEventHandler` | `app/teclas.ts`, `app/foco.ts` |
 
