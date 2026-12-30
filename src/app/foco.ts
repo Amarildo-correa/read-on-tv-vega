@@ -86,6 +86,11 @@ export class ControleFoco {
     return this.nos.get(id);
   }
 
+  /** Id com o foco agora, para devolvê-lo depois; null se nenhum registrado o tem. */
+  emFoco(): string | null {
+    return this.atual;
+  }
+
   /** Um focável recebeu o foco. Se não é o alvo do pedido, o usuário já foi para outro lugar. */
   recebeu(id: string) {
     this.atual = id;

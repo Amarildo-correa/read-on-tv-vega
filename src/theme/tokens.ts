@@ -26,7 +26,7 @@ export const cor = {
   foco: '#F5C542', // EXCLUSIVO do foco do controle
   regua: '#525252', // régua sob as abas
   divisoria: '#2A2A2A', // entre as colunas de Configurações
-  painel: '#1F1F1F', // menu de contexto
+  painel: '#1F1F1F', // menu de contexto e alerta de diálogo
   veu: 'rgba(0,0,0,0.6)', // escurece o palco atrás do menu de contexto
   qrFundo: '#FFFFFF', // QR code: fundo claro, para qualquer câmera ler
   qrTinta: '#121212',
@@ -98,6 +98,14 @@ export const geo = {
     w: u(480),
     item: {w: u(320), h: u(84), passo: u(90)},
     topo: u(324),
+  },
+  /** Alerta de diálogo, centrado na tela. */
+  dialogo: {
+    w: u(800),
+    padding: u(48),
+    vaoMensagem: u(16),
+    vaoBotoes: u(40),
+    entreBotoes: u(24),
   },
   /** Topo do 2º grupo da coluna (Configurações, Conta). */
   navBase: u(846),
