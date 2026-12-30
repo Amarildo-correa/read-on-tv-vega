@@ -13,8 +13,8 @@ interface Props {
 }
 
 /**
- * Painel de 480 que entra pela direita, com véu atrás e o foco preso dentro. O Vega não tem
- * componente para isso. Só é montado aberto; fechar desliza de volta (`useDeslize`), já sem
+ * Painel de 480 que entra pela direita, com véu atrás e o foco preso dentro. Não é um `Modal`:
+ * o menu de contexto abre com o OK apertado, e o foco só pode sair do cartão na soltura. Só é montado aberto; fechar desliza de volta (`useDeslize`), já sem
  * prender o foco, e o véu aparece e some junto. Os filhos se posicionam numa área que vai da
  * margem dos botões até a borda direita.
  */

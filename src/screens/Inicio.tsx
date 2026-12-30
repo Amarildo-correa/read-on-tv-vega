@@ -24,6 +24,7 @@ import {
 import {Erro, FOCO_TENTAR} from '../components/EstadosCarga';
 import {Linhas} from '../components/Linhas';
 import {MenuContexto, focoDaAcao} from '../components/MenuContexto';
+import {DialogoAlerta, FOCO_CANCELAR} from '../components/DialogoAlerta';
 import {Recado} from '../components/Recado';
 import {ouvirAvisos} from '../app/avisos';
 import {TelaAjustes, focoDoAjuste} from '../components/TelaAjustes';
@@ -39,6 +40,7 @@ import {useEscolhaAdiada} from '../app/escolha';
 import {ContextoFoco, useControleFoco} from '../app/foco';
 import {useMaterias} from '../app/materias';
 import {useMenuContexto} from '../app/menuContexto';
+import {useDialogoSaida} from '../app/dialogoSaida';
 import {useTeclasRemoto} from '../app/teclas';
 import {useTemporizador} from '../app/temporizador';
 import {ABA_TODAS, ACAO_INICIAL, NAV, NAV_INICIO} from '../domain/catalogo';
@@ -117,6 +119,12 @@ export function Inicio({navigation}: Props) {
   const sumirRecado = useTemporizador();
 
   const foco = useControleFoco();
+  const {
+    visivel: saidaVisivel,
+    estaAberto: saidaAberta,
+    abrir: abrirSaida,
+    fechar: limparSaida,
+  } = useDialogoSaida(foco);
   const memoria = useRef(new MemoriaPosicao()).current;
   const memoriaAjustes = useRef(new MemoriaAjustes()).current;
   useEffect(() => {
@@ -172,6 +180,7 @@ export function Inicio({navigation}: Props) {
     () =>
       ouvirBuscas((pedida) => {
         limparMenu();
+        limparSaida();
         zona.current = 'conteudo';
         const [primeira] = pedida.materias;
         focoBusca.current = primeira
@@ -182,7 +191,7 @@ export function Inicio({navigation}: Props) {
         setBusca(pedida);
         setComResultados(primeira !== undefined);
       }),
-    [limparMenu, escolherNav, aplicarNav],
+    [limparMenu, limparSaida, escolherNav, aplicarNav],
   );
 
   const pesquisar = useCallback(
@@ -237,7 +246,7 @@ export function Inicio({navigation}: Props) {
   // Conteúdo novo na tela: se o foco estava no antigo, que acabou de sair, vai para o novo.
   // Também é daqui que sai o foco da primeira abertura.
   useEffect(() => {
-    if (zona.current === 'conteudo' && !menuAberto()) {
+    if (zona.current === 'conteudo' && !menuAberto() && !saidaAberta()) {
       if (carga.fase !== 'carregando' || destino.tela) {
         foco.pedir(alvoConteudo());
       }
@@ -248,6 +257,7 @@ export function Inicio({navigation}: Props) {
     destino,
     foco,
     menuAberto,
+    saidaAberta,
     volta,
     busca,
     comResultados,
@@ -395,6 +405,9 @@ export function Inicio({navigation}: Props) {
 
   // --- Teclas: ☰, ← e Voltar ---
   const alternarColuna = useCallback(() => {
+    if (saidaAberta()) {
+      return;
+    }
     // Com o menu de contexto aberto, ☰ o troca pela coluna.
     if (menuAberto()) {
       if (!okPreso.current) {
@@ -408,10 +421,13 @@ export function Inicio({navigation}: Props) {
     } else {
       irParaColuna();
     }
-  }, [menuAberto, fecharMenu, irParaColuna, irParaPalco]);
+  }, [saidaAberta, menuAberto, fecharMenu, irParaColuna, irParaPalco]);
 
-  /** Leva o foco ao lugar dele: o menu, se aberto, ou a zona atual. */
+  /** Leva o foco ao lugar dele: o alerta ou o menu, se aberto, ou a zona atual. */
   const recuperarFoco = useCallback(() => {
+    if (saidaAberta()) {
+      return foco.pedir(FOCO_CANCELAR);
+    }
     if (menuAberto()) {
       // Com o OK apertado quem leva o foco ao menu é a soltura.
       return okPreso.current ? undefined : foco.pedir(focoDaAcao(ACAO_INICIAL));
@@ -424,7 +440,7 @@ export function Inicio({navigation}: Props) {
       default:
         return foco.pedir(alvoConteudo());
     }
-  }, [menuAberto, foco, navVista, abaVista, alvoConteudo]);
+  }, [saidaAberta, menuAberto, foco, navVista, abaVista, alvoConteudo]);
 
   const recuperarRef = useRef(recuperarFoco);
   recuperarRef.current = recuperarFoco;
@@ -454,16 +470,56 @@ export function Inicio({navigation}: Props) {
         recuperarRef.current();
       }
       jaAbriu.current = true;
-      return () => foco.cancelar();
-    }, [foco]),
+      return () => {
+        // Outra tela por cima (um deep link): o alerta não pode ficar na frente dela.
+        limparSaida();
+        foco.cancelar();
+      };
+    }, [foco, limparSaida]),
   );
 
-  // Voltar: fecha o menu, depois a coluna. Com tudo fechado, o app vai para segundo plano; se
-  // não der para pedir, o sistema o encerra.
+  /** Reforço do `hasTVPreferredFocus`: o Vega ignora sem avisar um foco pedido cedo demais. */
+  const focarCancelar = useCallback(() => foco.pedir(FOCO_CANCELAR), [foco]);
+
+  /** Fecha o alerta de saída e devolve o foco a quem o tinha. */
+  const cancelarSaida = useCallback(() => {
+    if (!saidaAberta()) {
+      return;
+    }
+    const origem = limparSaida();
+    if (origem !== null && foco.no(origem)) {
+      foco.pedir(origem);
+    } else {
+      recuperarRef.current();
+    }
+  }, [saidaAberta, limparSaida, foco]);
+
+  // Sair: o app vai para segundo plano; se não der para pedir, encerra.
   const componente = useComponentInstance();
+  const aposFechar = useTemporizador();
+  const confirmarSaida = useCallback(() => {
+    if (!saidaAberta()) {
+      return;
+    }
+    // O foco volta antes: quem reabrir o app o encontra no lugar.
+    cancelarSaida();
+    // Um instante depois, com o `Modal` já fora da tela.
+    aposFechar.agendar(() => {
+      if (!FocoNativo.paraSegundoPlano(componente.id)) {
+        BackHandler.exitApp();
+      }
+    }, duracao.trocaFoco);
+  }, [saidaAberta, cancelarSaida, aposFechar, componente]);
+
+  // Voltar: fecha o menu, depois a coluna. Com tudo fechado, pergunta antes de sair. Com o
+  // alerta aberto, o Voltar chega pelo `onRequestClose` do `Modal`; o caso aqui é só garantia.
   useFocusEffect(
     useCallback(() => {
       const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        if (saidaAberta()) {
+          cancelarSaida();
+          return true;
+        }
         if (menuAberto()) {
           fecharMenu();
           return true;
@@ -483,7 +539,8 @@ export function Inicio({navigation}: Props) {
           foco.pedir(alvoConteudo());
           return true;
         }
-        return FocoNativo.paraSegundoPlano(componente.id);
+        abrirSaida();
+        return true;
       });
       return () => sub.remove();
     }, [
@@ -495,14 +552,16 @@ export function Inicio({navigation}: Props) {
       foco,
       alvoConteudo,
       comResultados,
-      componente,
+      saidaAberta,
+      cancelarSaida,
+      abrirSaida,
     ]),
   );
 
   const aoFocarCartao = useCallback(
     (item: CartaoVisao, linha: number, linhaId: string, coluna: number) => {
-      if (menuAberto()) {
-        // O menu está por cima: o foco não pode andar pelos cartões atrás dele.
+      if (menuAberto() || saidaAberta()) {
+        // O menu ou o alerta está por cima: o foco não pode andar pelos cartões atrás dele.
         recuperarRef.current();
         return;
       }
@@ -522,7 +581,7 @@ export function Inicio({navigation}: Props) {
         ),
       );
     },
-    [menuAberto, aplicarPendente, memoria, antecipar],
+    [menuAberto, saidaAberta, aplicarPendente, memoria, antecipar],
   );
 
   const aoFocarDestino = useCallback(() => {
@@ -701,6 +760,15 @@ export function Inicio({navigation}: Props) {
           />
         )}
         <Recado texto={recado} />
+        <DialogoAlerta
+          visivel={saidaVisivel}
+          titulo="Sair do Read on TV?"
+          mensagem="Para continuar vendo as notícias, escolha Cancelar."
+          confirmar="Sair"
+          onConfirmar={confirmarSaida}
+          onCancelar={cancelarSaida}
+          onAberto={focarCancelar}
+        />
       </View>
     </ContextoFoco.Provider>
   );
